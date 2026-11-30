@@ -7,7 +7,7 @@ designated missing value codes, and performs quality control checks before expor
 AKVEG Database. Requires output from 44_aim_various_2025_14_soilhorizons.py.
 
 Author: Amanda Droghini, Alaska Center for Conservation
-Last Updated: 2026-11-25
+Last Updated: 2026-11-30
 Usage: Python 3.13+
 """
 
@@ -339,20 +339,20 @@ indicators = (indicators_merged.with_columns(pl.col("Notes").str.to_lowercase().
 indicators = clean_aim_table(indicators, unique_id="Evaluation ID", site_visit_table=visit_original)
 
 # -------- Prepare Texture at 40cm ------------------
-# Requires Soil Horizons table
 
-texture_40cm = soil_horizons[soil_horizons['depth_lower'] >= 40].copy()
-texture_40cm['min_horizon'] = texture_40cm.groupby('site_visit_code')['horizon_order'].transform('min')
-texture_40cm['max_horizon'] = texture_40cm.groupby('site_visit_code')['horizon_order'].transform('max')
-
-# Create conditions: If transition from one horizon to the other is at 40cm, choose the lower horizon
-conditions = [(texture_40cm['horizon_order'].eq(texture_40cm['min_horizon'])) & (texture_40cm['depth_lower'] != 40),
-              (texture_40cm['min_horizon'].eq(texture_40cm['max_horizon'])) & (texture_40cm['depth_lower'] == 40),
-              (texture_40cm['max_horizon'].eq(texture_40cm['horizon_order'])) & (texture_40cm['depth_upper'] == 40)]
-choices = [True, True, True]
-texture_40cm['keep_row'] = np.select(conditions, choices, default=False)
-
-texture_40cm = texture_40cm[texture_40cm['keep_row'] == True]
+# For each site visit, grab the first horizon that includes 40cm
+# If transition from one horizon to the other is exactly at 40cm, choose the lower horizon (False gets sorted before
+# True, so horizons with a lower boundary at 40cm get relegated to second place)
+texture_40cm = (
+    horizons_original
+    .filter(pl.col("depth_lower_cm") >= 40)
+    .sort(pl.col("depth_lower_cm") == 40, "horizon_order")
+    .group_by("site_visit_code", maintain_order=True)
+    .first()
+    .filter(pl.col("texture") != "NULL")
+    .select(["site_visit_code", "texture"])
+    .rename({"texture": "dominant_texture_40_cm"})
+)
 
 # --- Combine Data & Add Missing Columns -------------------------------
 # Replace nulls with string literal "NULL" for SQL compatibility
