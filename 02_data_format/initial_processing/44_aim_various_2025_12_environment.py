@@ -216,16 +216,20 @@ disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other
 # Create cryoturbation column using OtherDisturbance
 # Use disturbance_original to evaluate all entries, then join to processed (1:1) disturbance table
 cryoturbation = (disturbance_original.with_columns(pl.when(pl.col("OtherDisturbance").str.contains("cryoturbation"))
-                                   .then(pl.lit("TRUE"))
-                                   .alias("cryoturbation"))
+                                                   .then(pl.lit("TRUE"))
+                                                   .alias("cryoturbation"))
                  .filter(pl.col("cryoturbation") == "TRUE")
                  .select(["site_visit_code", "cryoturbation"])
                  )
 
-disturbance = disturbance.join(cryoturbation, how="left", on="site_visit_code")
+disturbance = (disturbance.join(cryoturbation, how="left", on="site_visit_code")
+               .select(["site_visit_code", "disturbance", "disturbance_severity",
+                        "disturbance_time_y", "cryoturbation"]))
 
 # Ensure there are no null values
 print(disturbance.select("disturbance").null_count())
+
+del cryoturbation
 
 # -------- Classify Landforms & Hydrology ------------------------------
 
@@ -297,14 +301,11 @@ hydrology = (hydrology.with_columns(pl.col("SurfaceWaterDepth")
                            .otherwise(pl.mean_horizontal("lower_range", "upper_range"))
                            .alias("depth_water_cm")  # Currently redundant with indicator data; needs QC
                            )
+             .drop(["lower_range", "upper_range"])
              )
 
-# Create columns for missing data; microtopo and drainage would have to be parsed from PlotDescription
-hydrology = hydrology.with_columns(pl.lit(None).cast(pl.String).alias("microtopography"),
-                                   pl.lit(None).cast(pl.String).alias("drainage"),
-                                   pl.lit(None).cast(pl.String).alias("soil_class"),
-                                   pl.lit(-999).cast(pl.Decimal(4,1)).alias("microrelief_cm")
-                                   )
+# Select all columns after (including) site_visit_code
+hydrology = hydrology.select(hydrology.columns[hydrology.columns.index("site_visit_code"):])
 
 # -------- Classify Restrictive Type -----------------------------------
 
@@ -316,7 +317,9 @@ restrictive = (restrictive_original.unique(keep="any")
                .with_columns(pl.col("ImpenetrableDescrip")
                              .replace(old=["large boulders", "cemented layer", "other"],
                                       new=["rock unconsolidated", "unknown", "unknown"])
-                             .alias("restrictive_type")))
+                             .alias("restrictive_type"))
+               .select(["site_visit_code", "restrictive_type"])
+               )
 
 # Ensure frequency matches expectation from original ImpenetrableDescrip column
 print(restrictive["restrictive_type"].value_counts())
@@ -326,25 +329,26 @@ print(restrictive["restrictive_type"].value_counts())
 indicators = (indicators_merged.with_columns(pl.col("Notes").str.to_lowercase().alias("Notes"))
               # Convert "unmeasurable" depth values to null to exclude them from mean calculation
               .with_columns(pl.when(pl.col("Notes").str.contains(r"greater.*100"))
-                               .then(None)
-                               .otherwise(pl.col("depth_restrictive_layer_cm"))
-                               .alias("depth_restrictive_layer_cm"))
-                 .with_columns(cs.numeric().replace([-999, 999, 9999], None))
+                            .then(None)
+                            .otherwise(pl.col("depth_restrictive_layer_cm"))
+                            .alias("depth_restrictive_layer_cm"))
+              .with_columns(cs.numeric().replace([-999, 999, 9999], None))
               # Calculate mean depths
-              .group_by("Evaluation ID").agg(cs.numeric().mean().cast(pl.Decimal(4,1)))
+              .group_by("Evaluation ID").agg(cs.numeric().mean().cast(pl.Decimal(4, 1)))
               # Drop rows for which all depths are null
               .remove(pl.all_horizontal(cs.numeric()).is_null())
               )
 
 # Format Evaluation ID and join with Site Visit to obtain site visit code
-indicators = clean_aim_table(indicators, unique_id="Evaluation ID", site_visit_table=visit_original)
+indicators = (clean_aim_table(indicators, unique_id="Evaluation ID", site_visit_table=visit_original)
+              .drop("Evaluation ID"))
 
 # -------- Prepare Texture at 40cm ------------------
 
 # For each site visit, grab the first horizon that includes 40cm
 # If transition from one horizon to the other is exactly at 40cm, choose the lower horizon (False gets sorted before
 # True, so horizons with a lower boundary at 40cm get relegated to second place)
-texture_40cm = (
+texture_40 = (
     horizons_original
     .filter(pl.col("depth_lower_cm") >= 40)
     .sort(pl.col("depth_lower_cm") == 40, "horizon_order")
