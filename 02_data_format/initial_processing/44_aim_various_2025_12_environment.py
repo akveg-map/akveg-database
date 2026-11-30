@@ -13,12 +13,13 @@ Usage: Python 3.13+
 
 # -------- Load Packages -----------------------------------------------
 from functools import reduce
-from pyogrio import read_dataframe
+
 import polars as pl
 import polars.selectors as cs
+from pyogrio import read_dataframe
 
 from user_tools.utils_init import load_system_paths
-from utils.utils import get_template, clean_aim_table
+from utils.utils import clean_aim_table, get_template
 
 # -------- Set Up Environment ------------------------------------------
 paths = load_system_paths()
@@ -104,7 +105,7 @@ environment_layers = {
 # Ensure appropriate order (metadata first, data second) for left join to return expected results
 environment_cleaned = {
     group: clean_aim_table(reduce(lambda left, right: left.join(right, on="EvaluationID", how="left"),
-                                   layers.values()), site_visit_table=visit_original)
+                                  layers.values()), site_visit_table=visit_original)
     for group, layers in environment_layers.items()
 }
 
@@ -165,8 +166,8 @@ disturbance = (disturbance_original
 
 # Classify disturbance severity and create time since disturbance column (not recorded, fill with missing value code)
 disturbance = disturbance.with_columns(pl.col("MonitoringPlotDegree").replace_strict(SEVERITY_MAPPING)
-                             .alias("disturbance_severity"),
-                             pl.lit("-999").cast(pl.Int16).alias("disturbance_time_y"))
+                                       .alias("disturbance_severity"),
+                                       pl.lit("-999").cast(pl.Int16).alias("disturbance_time_y"))
 
 # Classify disturbance type Combine Disturbance and OtherDisturbance values into a single column
 disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other", new=None)
@@ -234,24 +235,24 @@ print(hydrology_original.select("AlaskaEcotypeClassification").unique())
 # Classify geomorphology
 hydrology = (hydrology_original
              .with_columns(pl.when(pl.col("PlotDescription").str.contains("coastal plain", literal=True))
-                                .then(pl.lit("coastal plain"))
-                                .when((pl.col("Elevation_m") <= 300) & (pl.col("LandscapeType") == 'hill mountain'))
-                                .then(pl.lit("hill"))
-                                .when(pl.col("LandscapeType") == 'floodplain basin')
-                                .then(pl.lit("floodplain"))
-                                .when((pl.col("LandscapeType") == 'flat plain') & (pl.col("Slope") <= 8))
-                                .then(pl.lit("plain"))
-                                .otherwise(None)
-                                .alias("geomorphology")
-                                )
+                           .then(pl.lit("coastal plain"))
+                           .when((pl.col("Elevation_m") <= 300) & (pl.col("LandscapeType") == 'hill mountain'))
+                           .then(pl.lit("hill"))
+                           .when(pl.col("LandscapeType") == 'floodplain basin')
+                           .then(pl.lit("floodplain"))
+                           .when((pl.col("LandscapeType") == 'flat plain') & (pl.col("Slope") <= 8))
+                           .then(pl.lit("plain"))
+                           .otherwise(None)
+                           .alias("geomorphology")
+                           )
              )
 
 # Classify physiography
 # Likely misattributes subalpine plots to upland because ecotype does not differentiate between the two
 hydrology = (hydrology.with_columns(pl.col("AlaskaEcotypeClassification")
-                                   .str.replace("riverine", "riparian", literal=True)
-                                   .str.extract(r"(^[a-z]+\b)")
-                                   .alias("physiography"))
+                                    .str.replace("riverine", "riparian", literal=True)
+                                    .str.extract(r"(^[a-z]+\b)")
+                                    .alias("physiography"))
              .with_columns(pl.when(pl.col("PlotDescription")
                                    .str.contains(r"(at|near)\streeline|near upland-alpine transition"))
                            .then(pl.lit("subalpine"))
@@ -260,8 +261,8 @@ hydrology = (hydrology.with_columns(pl.col("AlaskaEcotypeClassification")
 
 # Classify macrotopography (no changes made to alluvial fan or terrace)
 hydrology = (hydrology.with_columns(pl.col("LandscapeTypeSecondary").replace(["tread", "riser", "backslope"],
-                                                                         [None, None, "slope"])
-                                   .alias("macrotopography"))
+                                                                             [None, None, "slope"])
+                                    .alias("macrotopography"))
              .with_columns(pl.col("VerticalSlopeShape").replace(old="linear", new="planar")
                            .alias("VerticalSlopeShape"))
              .with_columns(pl.when(pl.col("macrotopography") == "slope")
@@ -284,11 +285,11 @@ print(hydrology.filter(pl.col("surface_water") == "FALSE").select("SurfaceWaterD
 # Classify water depth
 # For plots with surface water, take midpoint of range
 hydrology = (hydrology.with_columns(pl.col("SurfaceWaterDepth")
-                                   .str.split_exact("_", 1)
-                                   .struct.rename_fields(["lower_range", "upper_range"])
-                                   .cast(pl.Int64)
-                                   .alias("fields")
-                                   )
+                                    .str.split_exact("_", 1)
+                                    .struct.rename_fields(["lower_range", "upper_range"])
+                                    .cast(pl.Int64)
+                                    .alias("fields")
+                                    )
              .unnest("fields")
              .with_columns(pl.when(pl.all_horizontal(pl.col("lower_range",
                                                             "upper_range").is_null()))
