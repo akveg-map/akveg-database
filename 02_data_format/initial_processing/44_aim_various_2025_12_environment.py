@@ -360,16 +360,24 @@ texture_40 = (
 )
 
 # --- Combine Data & Add Missing Columns -------------------------------
-# Replace nulls with string literal "NULL" for SQL compatibility
-.with_columns(cs.string().replace(None, "NULL"),
-              pl.lit(-999).alias("depth_15_percent_coarse_fragments_cm")
-)
-
-# Replace NaN with appropriate null value
-environment_table.dominant_texture_40_cm.fillna(value='NULL', inplace=True)
-
-## Drop all columns that aren't in the template and reorder them to match data entry template
-environment_final = environment_final[template.columns]
+environment = (disturbance.join(hydrology, on="site_visit_code")
+               .join(restrictive, on="site_visit_code")
+               .join(indicators, on="site_visit_code", how="left")
+               .join(texture_40, on="site_visit_code", how="left")
+               .with_columns(pl.lit(None).cast(pl.String).alias("microtopography"),
+                             pl.lit(None).cast(pl.String).alias("moisture_regime"),
+                             pl.lit(None).cast(pl.String).alias("drainage"),
+                             pl.lit(-999).cast(pl.Decimal(4, 1))
+                             .alias("microrelief_cm"),
+                             pl.lit(None).cast(pl.String).alias("soil_class"),
+                             pl.lit(-999).cast(pl.Decimal(4, 1))
+                             .alias("depth_15_percent_coarse_fragments_cm")
+                             )
+               # Replace nulls with missing code values
+               .with_columns(cs.string().replace(None, "NULL"),
+                             cs.numeric().fill_null(value=-999))
+               .select(template.columns)
+               )
 
 # -------- Perform Quality Checks --------------------------------------
 
