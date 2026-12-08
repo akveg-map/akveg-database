@@ -6,7 +6,7 @@ categorical values, converts missing values to designated missing value codes, a
 before exporting to CSV for ingestion into the AKVEG Database.
 
 Author: Amanda Droghini, Alaska Center for Conservation
-Last Updated: 2026-11-25
+Last Updated: 2026-12-08
 Usage: Python 3.13+
 """
 
@@ -88,16 +88,16 @@ print(horizons.select("PitImpenetrable").unique())  # Ensure no null values
 horizons = (horizons.with_columns(pl.col("horizon_order").max().over("site_visit_code").alias("max_horizon"))
             .with_columns(pl.when((pl.col("PitImpenetrable") == "yes") &
                                   (pl.col("horizon_order") == pl.col("max_horizon")))
-                          .then(pl.lit("TRUE"))
-                          .otherwise(pl.lit("FALSE"))
+                          .then(pl.lit(True))
+                          .otherwise(pl.lit(False))
                           .alias("depth_extend")
                           ))
 
 # Calculate horizon thickness
 # Thickness is -999 if depth_extend is TRUE (measurement hindered by presence of restrictive layer)
-horizons = horizons.with_columns(pl.when(pl.col("depth_extend") == "FALSE")
-                                 .then((pl.col("depth_lower_cm") - pl.col("depth_upper_cm")))
-                                 .otherwise(pl.lit(-999))
+horizons = horizons.with_columns(pl.when(pl.col("depth_extend"))
+                                 .then(pl.lit(-999))
+                                 .otherwise((pl.col("depth_lower_cm") - pl.col("depth_upper_cm")))
                                  .alias("thickness_cm"))
 
 # Re-classify texture
