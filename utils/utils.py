@@ -33,7 +33,6 @@ Usage: Python 3.13+
 # Import packages
 
 from collections.abc import Sequence
-import os
 from pathlib import Path
 from typing import Literal, Tuple, Union
 
@@ -54,14 +53,14 @@ from user_tools.utils_init import load_system_paths
 paths = load_system_paths()
 
 # Define file path for the map boundary
-BOUNDARY_PATH = os.path.join("C:/", "ACCS_Work", "Projects", "AKVEG_Map", "Data", "region_data",
-                             "AlaskaYukon_MapDomain_3338.shp")
+BOUNDARY_PATH = Path("C:/", "ACCS_Work", "Projects", "AKVEG_Map", "Data", "region_data",
+                     "AlaskaYukon_MapDomain_3338.shp")
 
 # Define template folder path
 TEMPLATE_DIR = paths.cloud_assets.templates
 
 # Define USDA Plants file
-USDA_CODES_FILE = os.path.join(paths.cloud_assets.taxonomy, "USDA_Plants", "USDA_Plants_20240301.csv")
+USDA_CODES_FILE = paths.cloud_assets.taxonomy / "USDA_Plants" / "USDA_Plants_20240301.csv"
 
 # Define allowed element type values
 ElementTypes = Literal["all", "ground", "abiotic"]
@@ -187,7 +186,7 @@ def filter_sites_in_alaska(
     """
 
     # --- Validate input ---
-    if not os.path.exists(BOUNDARY_PATH):
+    if not BOUNDARY_PATH.exists():
         print(f"ERROR: Map boundary file not found at: {BOUNDARY_PATH}")
         return None
 
