@@ -48,28 +48,24 @@ from psycopg2 import extensions, sql
 from pyproj import CRS
 
 from user_tools.utils_database import query_to_dataframe
+from user_tools.utils_init import load_system_paths
+
+# Load relative file paths
+paths = load_system_paths()
 
 # Define file path for the map boundary
 BOUNDARY_PATH = os.path.join("C:/", "ACCS_Work", "Projects", "AKVEG_Map", "Data", "region_data",
                              "AlaskaYukon_MapDomain_3338.shp")
 
-# Define project folder
-PROJECT_FOLDER = os.path.join("C:/", "ACCS_Work", 'OneDrive - University of Alaska', 'ACCS_Teams', 'Vegetation',
-                              'AKVEG_Database')
-
-# Define database credential file
-CREDENTIAL_FILE = os.path.join(PROJECT_FOLDER, 'Credentials', 'akveg_public_read',
-                               'authentication_akveg_public_read.csv')
+# Define template folder path
+TEMPLATE_DIR = paths.cloud_assets.templates
 
 # Define USDA Plants file
-USDA_CODES_FILE = os.path.join(PROJECT_FOLDER, 'Data', "Tables_Taxonomy", "USDA_Plants", "USDA_Plants_20240301.csv")
+USDA_CODES_FILE = os.path.join(paths.cloud_assets.taxonomy, "USDA_Plants", "USDA_Plants_20240301.csv")
 
 # Define allowed element type values
 ElementTypes = Literal["all", "ground", "abiotic"]
 VALID_ELEMENT_TYPES = {"all", "ground", "abiotic"}  # For validating input during runtime
-
-# Define template folder path
-TEMPLATE_DIR = os.path.join(PROJECT_FOLDER, 'Data', 'Data_Entry')
 
 # Map template shorthand codes to their file paths
 TEMPLATE_MAP = {}
