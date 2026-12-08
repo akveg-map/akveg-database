@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
-# ---------------------------------------------------------------------------
-# Format Project table for BLM AIM 2022-2025 data
-# Author: Amanda Droghini, Alaska Center for Conservation
-# Last Updated: 2026-10-01
-# Usage: Must be executed in a Python 3.13+ distribution.
-# Description: This script formats project-level metadata for the BLM AIM 2022-2025 dataset for ingestion into the
-# AKVEG Database Project table. It populates required fields and exports the resulting dataframe to a CSV file.
-# ---------------------------------------------------------------------------
+"""Process Project Table for BLM AIM 2022–2025 data
+
+Formats project-level metadata from the BLM Riparian AIM GeoDatabase. Creates project codes, extracts start/end
+dates, populates required AKVEG fields, and performs quality control checks before exporting to CSV for ingestion into the
+AKVEG Database.
+
+Author: Amanda Droghini, Alaska Center for Conservation
+Last Updated: 2026-12-08
+Usage: Python 3.13+
+"""
 
 # -------- Load Packages -----------------------------------------------
 import polars as pl
