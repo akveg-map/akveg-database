@@ -8,13 +8,14 @@
 # AKVEG Database Project table. It populates required fields and exports the resulting dataframe to a CSV file.
 # ---------------------------------------------------------------------------
 
-# Import packages
+# -------- Load Packages -----------------------------------------------
 import polars as pl
 from pyogrio import read_dataframe
 
 from user_tools.utils_init import load_system_paths
 from utils.utils import get_template
 
+# -------- Set Up Environment ------------------------------------------
 # Load absolute file paths
 paths = load_system_paths()
 
@@ -31,12 +32,11 @@ project_output = plot_folder / '01_project_aimvarious2025.csv'
 # Get template file
 template = get_template("project")
 
-# Read in plot table
-## Restrict to column that has project code
+# -------- Load Data -----------------------------------------
 plots = pl.DataFrame(read_dataframe(gdb_input, layer='AIM_Wetland__F_PlotCharacterization',
                                     columns=["Project"], read_geometry=False, use_arrow=True))
 
-# Format project table
+# -------- Transform Data ----------------------------------------------
 project = (plots
            # Drop duplicate entries and "UnspecifiedBLM" project (should be AK_CentralYukonFO_2022)
            .unique(subset=["Project"])
@@ -103,8 +103,8 @@ project = (plots
            .cast(template.schema)
            )
 
-# Check for null values
+# -------- Perform Quality Checks --------------------------------------
 print(project.null_count().glimpse())
 
-# Export as CSV
+# -------- Export Data -------------------------------------------------
 project.write_csv(project_output)
