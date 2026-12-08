@@ -26,7 +26,7 @@ one that matches the AKVEG schema), creating missing columns and filling them wi
 obtain site visit codes.
 
 Author: Amanda Droghini, Alaska Center for Conservation Science
-Last Updated: 2026-11-25
+Last Updated: 2026-12-08
 Usage: Python 3.13+
 """
 
@@ -85,6 +85,7 @@ for file in Path(TEMPLATE_DIR).glob('[0-9][0-9]_*'):
 SCHEMA_OVERRIDES = {
     "project": {"year_start": pl.Int16,
                 "year_end": pl.Int16,
+                "private": pl.Boolean,
                 "source_date": pl.Date,
                 "acquisition_date": pl.Date
                 },
@@ -105,6 +106,7 @@ SCHEMA_OVERRIDES = {
                       "thickness_cm": pl.Decimal(precision=4, scale=1),
                       "depth_upper_cm": pl.Decimal(precision=4, scale=1),
                       "depth_lower_cm": pl.Decimal(precision=4, scale=1),
+                      "depth_extend": pl.Boolean,
                       "clay_percent": pl.Decimal(precision=4, scale=1),
                       "total_coarse_fragment_percent": pl.Decimal(precision=4, scale=1),
                       "gravel_percent": pl.Decimal(precision=4, scale=1),
