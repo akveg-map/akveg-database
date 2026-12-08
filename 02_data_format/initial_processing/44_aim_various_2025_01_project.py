@@ -16,25 +16,19 @@ from user_tools.utils_init import load_system_paths
 from utils.utils import get_template
 
 # -------- Set Up Environment ------------------------------------------
-# Load absolute file paths
 paths = load_system_paths()
 
-# Define constants
-FOLDER_ID = "44_aim_various_2025"
-
 # Define inputs
-plot_folder = paths.cloud_assets.plots / FOLDER_ID
+plot_folder = paths.cloud_assets.plots / "44_aim_various_2025"
 gdb_input = plot_folder / "source" / "BLM_Natl_AIM_RiparianWetland_Export_20260422.gdb"
 
 # Define output
 project_output = plot_folder / '01_project_aimvarious2025.csv'
 
-# Get template file
-template = get_template("project")
-
 # -------- Load Data -----------------------------------------
 plots = pl.DataFrame(read_dataframe(gdb_input, layer='AIM_Wetland__F_PlotCharacterization',
                                     columns=["Project"], read_geometry=False, use_arrow=True))
+template = get_template("project")
 
 # -------- Transform Data ----------------------------------------------
 project = (plots
