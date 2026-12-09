@@ -218,9 +218,9 @@ def filter_sites_in_alaska(
     print(f"Detected Input CRS: {detected_crs}")
 
     # Override input CRS if generic WGS84 was used
-    if site_spatial.crs and site_spatial.crs.to_epsg() == 4326:
+    if site_spatial.crs.to_epsg() == 4326:
         print(f"Re-interpreting generic EPSG:4326 as {MODERN_WGS84_CRS}")
-        site_spatial.crs = MODERN_WGS84_CRS
+        site_spatial = site_spatial.set_crs(MODERN_WGS84_CRS, allow_override=True)
 
     # Re-project site df to NAD83 (2011)
     site_spatial_project = site_spatial.to_crs(TARGET_CRS_NAD83)
