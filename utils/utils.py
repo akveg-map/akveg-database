@@ -195,25 +195,23 @@ def filter_sites_in_alaska(
             raise ValueError("input_crs must be provided for Polars DataFrames.")
 
         # Identify missing coordinate columns
-        required_coords = [longitude_col, latitude_col]
-        missing_cols = []
-        for col_name in required_coords:
-            if col_name not in site_df.columns:
-                missing_cols.append(col_name)
-
-        # Raise error if any are missing
+        missing_cols = [c for c in (longitude_col, latitude_col) if c not in site_df.columns]
         if missing_cols:
-            raise ValueError(f"Required coordinate columns {missing_cols} are missing from the Polars DataFrame.")
+            raise ValueError(f"Missing required coordinate columns: {missing_cols}")
 
         # Convert to GeoDataFrame
-        site_pd = site_df.to_pandas()
-        site_spatial = gpd.GeoDataFrame(
-            site_pd,
-            geometry=gpd.points_from_xy(site_pd[longitude_col], site_pd[latitude_col]),
-            crs=valid_crs
+        site_spatial = gpd.GeoSeries(
+            gpd.points_from_xy(site_df[longitude_col].to_numpy(), site_df[latitude_col].to_numpy()),
+            crs=input_crs
         )
+
     elif isinstance(site_df, gpd.GeoDataFrame):
-        site_spatial = site_df.copy()
+        if site_df.crs is None:
+            raise ValueError("Input GeoDataFrame must have a defined CRS.")
+        site_spatial = site_df.geometry
+
+    else:
+        raise TypeError(f"Unsupported site_df type: {type(site_df)}")
 
     # Log input CRS
     detected_crs = site_spatial.crs.to_string() if site_spatial.crs else "None"
