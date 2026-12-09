@@ -49,10 +49,6 @@ from pyproj import CRS
 from user_tools.utils_database import query_to_dataframe
 from user_tools.utils_init import load_system_paths
 
-# Define file path for the map boundary
-BOUNDARY_PATH = Path("C:/", "ACCS_Work", "Projects", "AKVEG_Map", "Data", "region_data",
-                     "AlaskaYukon_MapDomain_3338.shp")
-
 # Define USDA Plants file
 USDA_CODES_FILE = load_system_paths().cloud_assets.taxonomy / "USDA_Plants" / "USDA_Plants_20240301.csv"
 
@@ -151,8 +147,9 @@ def filter_sites_in_alaska(
         input_crs: str | None = None,
         longitude_col: str | None = "longitude_dd",
         latitude_col: str | None = "latitude_dd",
+        boundary_path: Path | None = None,
         return_outside: bool = False
-) -> pl.DataFrame | Tuple[pl.DataFrame, gpd.GeoDataFrame] | None:
+) -> pl.DataFrame | Tuple[pl.DataFrame, gpd.GeoDataFrame]:
     """
     Filters a DataFrame of sites (Polars or GeoPandas), keeping only those
     that fall within the map boundary, and re-projects the coordinates to NAD83 (2011).
@@ -165,6 +162,7 @@ def filter_sites_in_alaska(
     if site_df is a Polars DataFrame.
     longitude_col: Column name for longitude.
     latitude_col: Column name for latitude.
+    boundary_path: File path of the boundary region against which sites will be evaluated.
     return_outside: bool, default False
         If True, the function returns a tuple containing (sites_inside_df, sites_outside_gdf).
         If False, returns only the sites_inside_df DataFrame.
@@ -175,36 +173,35 @@ def filter_sites_in_alaska(
         1. sites_inside_df (pl.DataFrame): Sites inside the boundary, re-projected to NAD83 with updated lat/long
         columns.
         2. sites_outside_gdf (gpd.GeoDataFrame): Original sites that fell outside the boundary (for troubleshooting).
-        Returns (None, None) if the boundary file cannot be loaded.
     """
 
-    # --- Validate input ---
-    if not BOUNDARY_PATH.exists():
-        print(f"ERROR: Map boundary file not found at: {BOUNDARY_PATH}")
-        return None
-
     # --- Setup CRSs ---
-    # CRS of map boundary
-    TARGET_CRS_INTERSECT = "EPSG:3338"
-    # CRS of final output
-    ## Use precise realization of NAD83
-    TARGET_CRS_NAD83 = "EPSG:6318"
-    # Modern realization of WGS84
-    MODERN_WGS84_CRS = "EPSG:8999"
+    TARGET_CRS_INTERSECT = "EPSG:3338"  # CRS of map boundary
+    TARGET_CRS_NAD83 = "EPSG:6318"  # CRS of final output (use precise realization of NAD83)
+    MODERN_WGS84_CRS = "EPSG:8999"  # Modern realization of WGS84
 
-    # 1. Load the region boundary
+    # --- Load boundary file ---
+    # Default to pre-configured boundary file path if none is specified
+    if boundary_path is None:
+        boundary_path = load_system_paths().cloud_assets.akveg_domain
+
+    # Validate input
+    boundary_path = Path(boundary_path)
+    if not boundary_path.is_file():
+        raise FileNotFoundError(f"Study area boundary file not found at: {boundary_path}")
+
     try:
-        region_boundary = gpd.read_file(BOUNDARY_PATH).to_crs(TARGET_CRS_INTERSECT)
+        region_boundary = gpd.read_file(boundary_path).to_crs(TARGET_CRS_INTERSECT)
     except Exception as e:
         print(f"ERROR loading or reprojecting region boundary: {e}")
         if return_outside:
             return None, None
         return None
 
-    # 2. Determine object type and convert to GeoDataFrame
+    # --- Convert site df to GeoDataFrame and re-project to NAD83 (2011) ---
     if isinstance(site_df, pl.DataFrame):
 
-        ## Ensure user has specified CRS and coordinates
+        # Ensure user has specified CRS and coordinates
         if input_crs is None:
             raise ValueError("input_crs must be provided for Polars DataFrames.")
 
@@ -225,7 +222,7 @@ def filter_sites_in_alaska(
         if missing_cols:
             raise ValueError(f"Required coordinate columns {missing_cols} are missing from the Polars DataFrame.")
 
-        ## Convert to GeoPandas GeoDataFrame
+        # Convert to GeoDataFrame
         site_pd = site_df.to_pandas()
         site_spatial = gpd.GeoDataFrame(
             site_pd,
@@ -244,38 +241,39 @@ def filter_sites_in_alaska(
         print(f"Re-interpreting generic EPSG:4326 as {MODERN_WGS84_CRS}")
         site_spatial.crs = MODERN_WGS84_CRS
 
-    # 2. Project to NAD83 (2011)
+    # Re-project site df to NAD83 (2011)
     site_spatial_project = site_spatial.to_crs(TARGET_CRS_NAD83)
 
-    # 3. Create temporary object in EPSG:3338 for boundary check
-    ## Prevents having to re-project multiple times, with compounding uncertainty
+    # --- Perform spatial query to find sites within boundary ---
+
+    # Create temporary object in EPSG:3338 for boundary check
+    # Prevents having to re-project multiple times and compounding uncertainty
     site_spatial_temp = site_spatial_project.to_crs(crs=TARGET_CRS_INTERSECT)
 
-    # 4. Find sites within the map boundary
-    ## Spatial query returns an ndarray with shape 2 (input_geometries, tree_geometries). Index
-    # 0 will contain row indices for the input geometries (i.e., sites) that had at least one intersection with the
-    # region_boundary polygon.
+    # Perform spatial query
+    # Returns an ndarray with shape 2 (input_geometries, tree_geometries). Index 0 will contain row indices for the
+    # input geometries (i.e., sites) that had at least one intersection with the region_boundary polygon.
     sites_inside_idx = region_boundary.sindex.query(
         geometry=site_spatial_temp.geometry,
         predicate="intersects"
     )[0]
 
-    # 5. Filter the original data using the resulting indices
-    unique_idx = np.unique(sites_inside_idx)  ## Necessary because region_boundary is a shapefile with multiple
+    # Filter the original data using the resulting indices
+    unique_idx = np.unique(sites_inside_idx)  # Necessary because region_boundary is a shapefile with multiple
     # polygons; edge cases where a site is on the border of two polygons can lead to duplicate rows
     sites_inside_gdf = site_spatial_project.iloc[unique_idx].copy()
 
-    # 6. Log sites that fell outside region boundary
+    # Log sites that are outside of the region boundary
     sites_outside_gdf = site_spatial_project[~site_spatial_project.index.isin(sites_inside_gdf.index)].copy()
     print(f"Total input sites: {site_df.shape[0]}")
     print(f"Sites remaining after filtering (inside boundary): {sites_inside_gdf.shape[0]}")
     print(f"Sites filtered out (outside boundary): {sites_outside_gdf.shape[0]}")
 
-    # 7. Add new lat/long columns from the reprojected geometry
+    # Add new lat/long columns from the reprojected geometry
     sites_inside_gdf['longitude_dd'] = sites_inside_gdf.geometry.x.round(decimals=6)
     sites_inside_gdf['latitude_dd'] = sites_inside_gdf.geometry.y.round(decimals=6)
 
-    # 8. Convert the filtered GeoDataFrame back to a Polars DataFrame
+    # --- Convert the filtered GeoDataFrame back to a Polars DataFrame ---
     # Drop internal geometry column, but preserve original coordinates + NAD83-transformed coordinates
     sites_inside_df = (
         pl.from_pandas(sites_inside_gdf.drop(columns=['geometry']))
