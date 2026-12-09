@@ -26,7 +26,7 @@ one that matches the AKVEG schema), creating missing columns and filling them wi
 obtain site visit codes.
 
 Author: Amanda Droghini, Alaska Center for Conservation Science
-Last Updated: 2026-12-08
+Last Updated: 2026-12-09
 Usage: Python 3.13+
 """
 
@@ -49,31 +49,16 @@ from pyproj import CRS
 from user_tools.utils_database import query_to_dataframe
 from user_tools.utils_init import load_system_paths
 
-# Load relative file paths
-paths = load_system_paths()
-
 # Define file path for the map boundary
 BOUNDARY_PATH = Path("C:/", "ACCS_Work", "Projects", "AKVEG_Map", "Data", "region_data",
                      "AlaskaYukon_MapDomain_3338.shp")
 
-# Define template folder path
-TEMPLATE_DIR = paths.cloud_assets.templates
-
 # Define USDA Plants file
-USDA_CODES_FILE = paths.cloud_assets.taxonomy / "USDA_Plants" / "USDA_Plants_20240301.csv"
+USDA_CODES_FILE = load_system_paths().cloud_assets.taxonomy / "USDA_Plants" / "USDA_Plants_20240301.csv"
 
 # Define allowed element type values
 ElementTypes = Literal["all", "ground", "abiotic"]
 VALID_ELEMENT_TYPES = {"all", "ground", "abiotic"}  # For validating input during runtime
-
-# Map template shorthand codes to their file paths
-TEMPLATE_MAP = {}
-
-for file in Path(TEMPLATE_DIR).glob('[0-9][0-9]_*'):
-    file_stem = file.stem
-    # Split file stem at first underscore only to get rid of the numbers
-    file_code = file_stem.split('_', 1)[1]
-    TEMPLATE_MAP[file_code] = file
 
 # Define schema for specific template tables
 # If table is not listed, uses default Polars type
@@ -125,7 +110,8 @@ USDA_CODES_PATTERN = r"^([A-Z][a-z\-]+(?:\s+[a-z\-]+)?)(?:.*?\b(ssp\.|var\.)\s+(
 
 # --- Function 1 ---
 def get_template(
-        template_code: str
+        template_code: str,
+        template_dir: Path | None = None
 ) -> pl.DataFrame:
     """
     Reads an AKVEG template Excel file into a Polars DataFrame. The template file can be used to validate
@@ -134,18 +120,25 @@ def get_template(
     Parameters
     ----------
     template_code: Short-hand identifier for the table (e.g., 'project').
+    template_dir: WindowsPath object to the folder where the file is stored.
 
     Returns
     ----------
     A Polars DataFrame of the template schema.
             """
-    # Standardize code
+
+    # Default to template folder if none is specified
+    if template_dir is None:
+        template_dir = load_system_paths().cloud_assets.templates
+
+    # Standardize template code
     clean_code = template_code.replace(" ", "_").replace("-", "_").lower()
-    # Retrieve file path associated with template code
-    template_path = TEMPLATE_MAP.get(clean_code)
+
+    # Retrieve file path based on template code and directory
+    template_path = next(Path(template_dir).glob(f"[0-9][0-9]_{clean_code}.xlsx"), None)
 
     if template_path is None:
-        raise ValueError(f"Table '{template_code}' not found. Available: {list(TEMPLATE_MAP.keys())}")
+        raise FileNotFoundError(f"Table '{template_code}' not found in {template_dir}.")
 
     # Apply schema overrides if they exist and return template table
     overrides = SCHEMA_OVERRIDES.get(clean_code, {})
