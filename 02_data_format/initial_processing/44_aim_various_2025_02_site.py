@@ -24,11 +24,8 @@ from utils.utils import filter_sites_in_alaska, get_template
 # Load absolute file paths
 paths = load_system_paths()
 
-# Define constants
-FOLDER_ID = "44_aim_various_2025"
-
 # Define inputs
-plot_folder = paths.cloud_assets.plots / FOLDER_ID
+plot_folder = paths.cloud_assets.plots / "44_aim_various_2025"
 gdb_input = plot_folder / "source" / "BLM_Natl_AIM_RiparianWetland_Export_20260422.gdb"
 project_input = plot_folder / "01_project_aimvarious2025.csv"
 
