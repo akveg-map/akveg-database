@@ -44,7 +44,6 @@ from plotly.graph_objects import Figure
 import polars as pl
 import polars.selectors as cs
 from psycopg2 import extensions, sql
-from pyproj import CRS
 
 from user_tools.utils_database import query_to_dataframe
 from user_tools.utils_init import load_system_paths
@@ -182,34 +181,18 @@ def filter_sites_in_alaska(
 
     # --- Load boundary file ---
     # Default to pre-configured boundary file path if none is specified
-    if boundary_path is None:
-        boundary_path = load_system_paths().cloud_assets.akveg_domain
+    boundary_path = Path(boundary_path or load_system_paths().cloud_assets.akveg_domain)
 
     # Validate input
-    boundary_path = Path(boundary_path)
-    if not boundary_path.is_file():
+    if not boundary_path.exists():
         raise FileNotFoundError(f"Study area boundary file not found at: {boundary_path}")
 
-    try:
-        region_boundary = gpd.read_file(boundary_path).to_crs(TARGET_CRS_INTERSECT)
-    except Exception as e:
-        print(f"ERROR loading or reprojecting region boundary: {e}")
-        if return_outside:
-            return None, None
-        return None
+    region_boundary = gpd.read_file(boundary_path).to_crs(TARGET_CRS_INTERSECT)
 
     # --- Convert site df to GeoDataFrame and re-project to NAD83 (2011) ---
     if isinstance(site_df, pl.DataFrame):
-
-        # Ensure user has specified CRS and coordinates
         if input_crs is None:
             raise ValueError("input_crs must be provided for Polars DataFrames.")
-
-        # Validate CRS
-        try:
-            valid_crs = CRS.from_user_input(input_crs)
-        except Exception:
-            raise ValueError(f"Invalid CRS provided: {input_crs}")
 
         # Identify missing coordinate columns
         required_coords = [longitude_col, latitude_col]
