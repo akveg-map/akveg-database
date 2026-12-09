@@ -85,7 +85,9 @@ Unless noted, all changes apply to functions in the `utils.py` module.
     - Refactored to use Cartesian cross join instead of for loop and if/else logic.
 - `get_usda_codes()`: Fixed regex pattern to match and exclude all author names, including instances where there are
   multiple authors separated by taxonomic epithets.
-- Schema overrides for columns in the Soil Horizons table (used with `get_template()`).
+- `get_template()`: Added an optional `template_dir` parameter, which defaults to the user's configured template
+  directory (`load_system_paths().cloud_assets.templates`) for backward compatibility.
+- Schema overrides for columns in the Project and Soil Horizons table (used with `get_template()`).
 
 ### User Tools
 
