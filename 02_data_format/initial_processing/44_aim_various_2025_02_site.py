@@ -17,9 +17,9 @@
 # Import packages
 import geopandas as gpd
 import polars as pl
-from pathlib import Path
+
 from user_tools.utils_init import load_system_paths
-from utils.utils import get_template, filter_sites_in_alaska
+from utils.utils import filter_sites_in_alaska, get_template
 
 # Load absolute file paths
 paths = load_system_paths()
@@ -96,9 +96,9 @@ site = (
                   .otherwise(pl.lit("consumer grade GPS"))
                   .alias("positional_accuracy")
                   )
-             # Match template columns
-             .select(template.columns)
-             .collect()
+    # Match template columns
+    .select(template.columns)
+    .collect()
 )
 
 # Quality checks
@@ -106,10 +106,10 @@ site = (
 # Explore site code prefixes to ensure codes are consistently formatted
 ## For traceability, keep original site codes unless there is an obvious error or major inconsistency
 site_prefixes = (site.with_columns(pl.col("site_code")
-                  .str.replace(pattern=r"-\d+$",value="")
-                  .alias("site_prefix"))
- .group_by("site_prefix").len(name="count").sort("count")
- )
+                                   .str.replace(pattern=r"-\d+$", value="")
+                                   .alias("site_prefix"))
+                 .group_by("site_prefix").len(name="count").sort("count")
+                 )
 ## Explore sites associated with project code for AK-UNST (n=1)
 kobuk_seward = site.filter(pl.col("establishing_project_code").str.contains("kobuk_seward_2022"))
 
