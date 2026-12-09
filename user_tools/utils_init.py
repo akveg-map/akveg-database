@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # utils_init.py
 # Author: Amanda Droghini
-# Last Updated: 2026-09-12
+# Last Updated: 2026-12-09
 # ---------------------------------------------------------------------------
 
 """
@@ -58,6 +58,7 @@ def load_system_paths(config_file: Union[str, Path] = "paths.yaml") -> SimpleNam
     "taxonomy": cloud / anchor["taxonomy_path"],
     "metadata": cloud / anchor["metadata_path"],
     "credentials": cloud / anchor["authentication_file"],
+    "akveg_domain": cloud / anchor["domain_file"]
   }
 
   # Convert to SimpleNamespace to use dot notation
@@ -66,4 +67,3 @@ def load_system_paths(config_file: Union[str, Path] = "paths.yaml") -> SimpleNam
                          repository=root_paths.get("repository"),
                          archive=root_paths.get("archive"),
                          cloud_assets=SimpleNamespace(**cloud_paths))
-
