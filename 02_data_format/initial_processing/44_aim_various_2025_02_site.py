@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # Format Site Table for BLM AIM 2022–2025 data
 # Author: Amanda Droghini, Alaska Center for Conservation Science
-# Last Updated: 2026-10-01
+# Last Updated: 2026-12-09
 # Usage: Must be executed in a Python 3.13+ distribution.
 # Description: Formats site-level metadata for ingestion into the AKVEG Database and exports the resulting dataframe
 # to a CSV file. The script standardizes project and site codes, checks for spatial outliers, formats plot dimension
@@ -43,8 +43,7 @@ site_original = gpd.read_file(gdb_input, layer="AIM_Wetland__F_PlotCharacterizat
                                        "ActualPlotLength"])
 project_original = pl.read_csv(project_input)
 
-# Project coordinates & filter sites that aren't in Alaska
-## No changes made since CRS was already 4269
+# Project coordinates to modern realization of NAD83 (6318) and ensure all sites are in Alaska
 site_filtered = filter_sites_in_alaska(site_original)
 
 # Explore plot dimensions
