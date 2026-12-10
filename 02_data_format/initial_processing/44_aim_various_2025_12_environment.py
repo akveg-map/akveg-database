@@ -26,8 +26,9 @@ paths = load_system_paths()
 
 # Define constants
 INDICATORS_COLS = {"MossActiveLayer 2022-25": ["Evaluation ID", "GlobalID"],
-                   "MossActiveLayer_Details 2023-25": ["parentglobalid", "Moss/Duff Thickness (cm)",
-                                                       "Depth of Water (cm)", "Depth Soil to ActiveLayer (cm)",
+                   "MossActiveLayer_Details 2023-25": ["parentglobalid",
+                                                       "Moss/Duff Thickness (cm)",
+                                                       "Depth Soil to ActiveLayer (cm)",
                                                        "Notes"]
                    }
 INDICATORS_RENAME_MAP = {"Overall Site Moisture Regime": "moisture_regime",
@@ -279,6 +280,23 @@ hydrology = hydrology.with_columns(pl.col("SurfaceWaterPresent")
                                    .alias("surface_water")
                                    )
 
+# Classify water depth using midpoint of range; only surface water is collected
+hydrology = (hydrology.with_columns(pl.col("SurfaceWaterDepth")
+                                    .str.split_exact("_", 1)
+                                    .struct.rename_fields(["lower_range", "upper_range"])
+                                    .cast(pl.Float64)
+                                    .alias("fields")
+                                    )
+             .unnest("fields")
+             .with_columns(pl.when(pl.all_horizontal(pl.col("lower_range",
+                                                            "upper_range").is_null()))
+                           .then(pl.lit(None))
+                           .otherwise(pl.mean_horizontal("lower_range", "upper_range"))
+                           .alias("depth_water_cm")
+                           )
+             .drop(["lower_range", "upper_range"])
+             )
+
 # Select all columns after (including) site_visit_code
 hydrology = hydrology.select(hydrology.columns[hydrology.columns.index("site_visit_code"):])
 
@@ -353,11 +371,13 @@ environment = (disturbance.join(hydrology, on="site_visit_code")
 # -------- Perform Quality Checks --------------------------------------
 
 # Ensure all site codes are associated with a site visit code
-environment_table.site_visit_code.isna().sum()
+set_environment = set(environment.get_column("site_visit_code").unique().to_list())
+set_visit = set(visit_original.get_column("site_visit_code").unique().to_list())
+print(set_visit ^ set_environment)
 
 # Ensure surface water depth is null for plots where surface water is False
-print(hydrology.filter(~pl.col("surface_water")).select("SurfaceWaterDepth").unique())
-
+print(environment.filter(~pl.col("surface_water")).select("depth_water_cm").unique())
+print(environment.filter(pl.col("surface_water")).select("depth_water_cm").unique())
 # Ensure all depths are above 0 (unless -999)
 
 # -------- Export Data -------------------------------------------------
