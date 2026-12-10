@@ -163,7 +163,7 @@ disturbance = (disturbance_original
 # Classify disturbance severity and create time since disturbance column (not recorded, fill with missing value code)
 disturbance = disturbance.with_columns(pl.col("MonitoringPlotDegree").replace_strict(SEVERITY_MAPPING)
                                        .alias("disturbance_severity"),
-                                       pl.lit("-999").cast(pl.Int16).alias("disturbance_time_y"))
+                                       pl.lit(-999).alias("disturbance_time_y"))
 
 # Classify disturbance type Combine Disturbance and OtherDisturbance values into a single column
 disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other", new=None).alias("Disturbance"))
@@ -222,7 +222,7 @@ disturbance = (disturbance.join(cryoturbation, how="left", on="site_visit_code")
                .select(["site_visit_code", "disturbance", "disturbance_severity",
                         "disturbance_time_y", "cryoturbation"]))
 
-# Ensure there are no null values
+# Ensure no null values
 print(disturbance.select("disturbance").null_count())
 
 del cryoturbation
@@ -280,27 +280,6 @@ hydrology = hydrology.with_columns(pl.col("SurfaceWaterPresent")
                                    .alias("surface_water")
                                    )
 
-# Ensure surface water depth is null for plots where surface water is False
-print(hydrology.filter(~pl.col("surface_water")).select("SurfaceWaterDepth").unique())
-
-# Classify water depth
-# For plots with surface water, take midpoint of range
-hydrology = (hydrology.with_columns(pl.col("SurfaceWaterDepth")
-                                    .str.split_exact("_", 1)
-                                    .struct.rename_fields(["lower_range", "upper_range"])
-                                    .cast(pl.Int64)
-                                    .alias("fields")
-                                    )
-             .unnest("fields")
-             .with_columns(pl.when(pl.all_horizontal(pl.col("lower_range",
-                                                            "upper_range").is_null()))
-                           .then(pl.lit(-999))
-                           .otherwise(pl.mean_horizontal("lower_range", "upper_range"))
-                           .alias("depth_water_cm")  # Currently redundant with indicator data; needs QC
-                           )
-             .drop(["lower_range", "upper_range"])
-             )
-
 # Select all columns after (including) site_visit_code
 hydrology = hydrology.select(hydrology.columns[hydrology.columns.index("site_visit_code"):])
 
@@ -326,7 +305,7 @@ print(restrictive["restrictive_type"].value_counts())
 indicators = (indicators_merged.with_columns(pl.col("Notes").str.to_lowercase().alias("Notes"))
               # Convert "unmeasurable" depth values to null to exclude them from mean calculation
               .with_columns(pl.when(pl.col("Notes").str.contains(r"greater.*100"))
-                            .then(None)
+                            .then(pl.lit(None))
                             .otherwise(pl.col("depth_restrictive_layer_cm"))
                             .alias("depth_restrictive_layer_cm"))
               .with_columns(cs.numeric().replace([-999, 999, 9999], None))
@@ -374,12 +353,16 @@ environment = (disturbance.join(hydrology, on="site_visit_code")
                .with_columns(cs.string().replace(None, "NULL"),
                              cs.numeric().fill_null(value=-999))
                .select(template.columns)
+               .cast(template.schema)
                )
 
 # -------- Perform Quality Checks --------------------------------------
 
 # Ensure all site codes are associated with a site visit code
 environment_table.site_visit_code.isna().sum()
+
+# Ensure surface water depth is null for plots where surface water is False
+print(hydrology.filter(~pl.col("surface_water")).select("SurfaceWaterDepth").unique())
 
 # -------- Export Data -------------------------------------------------
 environment_final.write_csv(envr_output)
