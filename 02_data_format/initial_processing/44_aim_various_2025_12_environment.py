@@ -211,9 +211,10 @@ disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other
 # Create cryoturbation column using OtherDisturbance
 # Use disturbance_original to evaluate all entries, then join to processed (1:1) disturbance table
 cryoturbation = (disturbance_original.with_columns(pl.when(pl.col("OtherDisturbance").str.contains("cryoturbation"))
-                                                   .then(pl.lit("TRUE"))
+                                                   .then(pl.lit(True))
+                                                   .otherwise(False)
                                                    .alias("cryoturbation"))
-                 .filter(pl.col("cryoturbation") == "TRUE")
+                 .filter(pl.col("cryoturbation"))
                  .select(["site_visit_code", "cryoturbation"])
                  )
 
@@ -271,15 +272,16 @@ hydrology = (hydrology.with_columns(pl.col("LandscapeTypeSecondary").replace(["t
                            .alias("macrotopography")
                            ))
 
-# Convert surface water to TRUE/FALSE
+# Convert surface water to Boolean
 print(hydrology_original.select("SurfaceWaterPresent").unique())
 
 hydrology = hydrology.with_columns(pl.col("SurfaceWaterPresent")
-                                   .replace_strict(["yes", "no"], ["TRUE", "FALSE"])
+                                   .replace_strict(["yes", "no"], [True, False])
                                    .alias("surface_water")
                                    )
 
-print(hydrology.filter(pl.col("surface_water") == "FALSE").select("SurfaceWaterDepth").unique())  # Ensure only null
+# Ensure surface water depth is null for plots where surface water is False
+print(hydrology.filter(~pl.col("surface_water")).select("SurfaceWaterDepth").unique())
 
 # Classify water depth
 # For plots with surface water, take midpoint of range
