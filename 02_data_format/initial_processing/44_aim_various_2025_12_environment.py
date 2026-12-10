@@ -163,7 +163,7 @@ disturbance = (disturbance_original
 # Classify disturbance severity and create time since disturbance column (not recorded, fill with missing value code)
 disturbance = disturbance.with_columns(pl.col("MonitoringPlotDegree").replace_strict(SEVERITY_MAPPING)
                                        .alias("disturbance_severity"),
-                                       pl.lit(-999).alias("disturbance_time_y"))
+                                       pl.lit(None, dtype=pl.Float64).alias("disturbance_time_y"))
 
 # Classify disturbance type Combine Disturbance and OtherDisturbance values into a single column
 disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other", new=None).alias("Disturbance"))
@@ -360,9 +360,9 @@ environment = (disturbance.join(hydrology, on="site_visit_code")
                .with_columns(pl.lit(None).alias("microtopography"),
                              pl.lit(None).alias("moisture_regime"),
                              pl.lit(None).alias("drainage"),
-                             pl.lit(-999).alias("microrelief_cm"),
+                             pl.lit(None, dtype=pl.Float64).alias("microrelief_cm"),
                              pl.lit(None).alias("soil_class"),
-                             pl.lit(-999).alias("depth_15_percent_coarse_fragments_cm")
+                             pl.lit(None, dtype=pl.Float64).alias("depth_15_percent_coarse_fragments_cm")
                              )
 
                .select(template.columns)
@@ -378,12 +378,16 @@ print(set_visit ^ set_environment)
 # Ensure surface water depth is null for plots where surface water is False
 print(environment.filter(~pl.col("surface_water")).select("depth_water_cm").unique())
 print(environment.filter(pl.col("surface_water")).select("depth_water_cm").unique())
+
 # Ensure all depths are above 0 (unless -999)
+print(environment.select(cs.numeric()).describe())
 
 # -------- Export Data -------------------------------------------------
 
 # Replace null values with missing value codes and cast to appropriate data type
-environment_final = (environment.with_columns(cs.string().fill_null("NULL"),
-                                              (cs.numeric() | cs.decimal()).fill_null(-999))
-                     .cast(template.schema))
+environment_final = (environment
+                     .cast(template.schema)
+                     .with_columns(cs.string().fill_null("NULL"),
+                                   (cs.numeric() | cs.decimal()).fill_null(-999))
+                     )
 environment_final.write_csv(environment_output)
