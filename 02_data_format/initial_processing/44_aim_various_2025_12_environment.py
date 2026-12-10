@@ -379,8 +379,14 @@ print(set_visit ^ set_environment)
 print(environment.filter(~pl.col("surface_water")).select("depth_water_cm").unique())
 print(environment.filter(pl.col("surface_water")).select("depth_water_cm").unique())
 
-# Ensure all depths are above 0 (unless -999)
+# Verify summary statistics for numeric columns
+# All depth columns should have positive values only; depth_water_cm can be negative, but this dataset only
+# collected surface water depths
 print(environment.select(cs.numeric()).describe())
+
+# View distribution of null values
+# site_visit_code should not have any nulls
+print(environment.null_count().glimpse())
 
 # -------- Export Data -------------------------------------------------
 
