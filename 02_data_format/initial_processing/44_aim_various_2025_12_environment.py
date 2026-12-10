@@ -52,7 +52,7 @@ horizons_input = plot_folder / '14_soilhorizons_aimvarious2025.csv'
 disturbance_input = paths.repository / "02_data_format" / "crosswalks" / "44_aim_various_2025_disturbance.csv"
 
 # Define output
-envr_output = plot_folder / '12_environment_aimvarious2025.csv'
+environment_output = plot_folder / '12_environment_aimvarious2025.csv'
 
 # -------- Load CSV Files -----------------------------------------
 visit_original = pl.read_csv(visit_input, columns=["site_code", "site_visit_code"])
@@ -128,8 +128,7 @@ indicators_cleaned["MossActiveLayer 2022-25"] = (
 # Use left join to drop measurements associated with duplicate Evaluation ID
 indicators_merged = (reduce(lambda left, right: left.join(right, on="GlobalID", how="left"),
                             indicators_cleaned.values())
-                     .with_columns(cs.string().replace(old="<Null>", new=None),
-                                   pl.col("depth_water_cm").cast(pl.Float64).alias("depth_water_cm"))
+                     .with_columns(cs.string().replace(old="<Null>", new=None))
                      .drop("GlobalID")
                      )
 
@@ -151,7 +150,7 @@ disturbance = (disturbance_original
                # Calculate total disturbance score (scope + degree); assign None if both scope and degree are null
                .with_columns(pl.when(pl.all_horizontal(pl.col("MonitoringPlotScope",
                                                               "MonitoringPlotDegree").is_null()))
-                             .then(None)
+                             .then(pl.lit(None))
                              .otherwise(pl.sum_horizontal("MonitoringPlotScope", "MonitoringPlotDegree"))
                              .alias("total_severity")
                              )
@@ -308,9 +307,9 @@ indicators = (indicators_merged.with_columns(pl.col("Notes").str.to_lowercase().
                             .then(pl.lit(None))
                             .otherwise(pl.col("depth_restrictive_layer_cm"))
                             .alias("depth_restrictive_layer_cm"))
-              .with_columns(cs.numeric().replace([-999, 999, 9999], None))
+              .with_columns(cs.numeric().replace([-999, 999, 9999, -9999], None))
               # Calculate mean depths
-              .group_by("Evaluation ID").agg(cs.numeric().mean().cast(pl.Decimal(4, 1)))
+              .group_by("Evaluation ID").agg(cs.numeric().mean())
               # Drop rows for which all depths are null
               .remove(pl.all_horizontal(cs.numeric()).is_null())
               )
@@ -340,20 +339,15 @@ environment = (disturbance.join(hydrology, on="site_visit_code")
                .join(restrictive, on="site_visit_code")
                .join(indicators, on="site_visit_code", how="left")
                .join(texture_40, on="site_visit_code", how="left")
-               .with_columns(pl.lit(None).cast(pl.String).alias("microtopography"),
-                             pl.lit(None).cast(pl.String).alias("moisture_regime"),
-                             pl.lit(None).cast(pl.String).alias("drainage"),
-                             pl.lit(-999).cast(pl.Decimal(4, 1))
-                             .alias("microrelief_cm"),
-                             pl.lit(None).cast(pl.String).alias("soil_class"),
-                             pl.lit(-999).cast(pl.Decimal(4, 1))
-                             .alias("depth_15_percent_coarse_fragments_cm")
+               .with_columns(pl.lit(None).alias("microtopography"),
+                             pl.lit(None).alias("moisture_regime"),
+                             pl.lit(None).alias("drainage"),
+                             pl.lit(-999).alias("microrelief_cm"),
+                             pl.lit(None).alias("soil_class"),
+                             pl.lit(-999).alias("depth_15_percent_coarse_fragments_cm")
                              )
-               # Replace nulls with missing code values
-               .with_columns(cs.string().replace(None, "NULL"),
-                             cs.numeric().fill_null(value=-999))
+
                .select(template.columns)
-               .cast(template.schema)
                )
 
 # -------- Perform Quality Checks --------------------------------------
@@ -364,5 +358,12 @@ environment_table.site_visit_code.isna().sum()
 # Ensure surface water depth is null for plots where surface water is False
 print(hydrology.filter(~pl.col("surface_water")).select("SurfaceWaterDepth").unique())
 
+# Ensure all depths are above 0 (unless -999)
+
 # -------- Export Data -------------------------------------------------
-environment_final.write_csv(envr_output)
+
+# Replace null values with missing value codes and cast to appropriate data type
+environment_final = (environment.with_columns(cs.string().fill_null("NULL"),
+                                              (cs.numeric() | cs.decimal()).fill_null(-999))
+                     .cast(template.schema))
+environment_final.write_csv(environment_output)
