@@ -7,7 +7,7 @@ designated missing value codes, and performs quality control checks before expor
 AKVEG Database. Requires output from 44_aim_various_2025_14_soilhorizons.py.
 
 Author: Amanda Droghini, Alaska Center for Conservation
-Last Updated: 2026-11-30
+Last Updated: 2026-12-10
 Usage: Python 3.13+
 """
 
@@ -58,13 +58,13 @@ envr_output = plot_folder / '12_environment_aimvarious2025.csv'
 visit_original = pl.read_csv(visit_input, columns=["site_code", "site_visit_code"])
 horizons_original = pl.read_csv(horizons_input, columns=["site_visit_code", "horizon_order", "depth_upper_cm",
                                                          "depth_lower_cm", "texture"])
-template = get_template("environment")
 disturbance_crosswalk = pl.read_csv(disturbance_input)
+template = get_template("environment")
 
 # -------- Load GeoDatabase Tables -------------------------------------
 
 # Define nested dictionary (key: layer name, values: column names) for tables in GeoDatabase
-# Separate source data tables by theme and by relational type e.g., DisturbancesDetail has >1 entry for each
+# Separate source data tables by theme and relational type. Some tables e.g., DisturbancesDetail have >1 entry for each
 # EvaluationID; combining it with a one-to-one table like PlotCharacterization makes it harder to handle duplicates
 gdb_dict = {
     # Site & hdrology data
@@ -107,7 +107,7 @@ environment_cleaned = {
     for group, layers in environment_layers.items()
 }
 
-# Unpack dictionary into three DataFrames
+# Unpack dictionary into separate DataFrames
 hydrology_original, restrictive_original, disturbance_original = environment_cleaned.values()
 
 del gdb_dict, environment_layers, environment_cleaned
@@ -135,11 +135,9 @@ indicators_merged = (reduce(lambda left, right: left.join(right, on="GlobalID", 
 
 # -------- Classify Disturbance ------------------------------------
 
-# The DisturbanceDetails table is many-to-one: It can store >1 entry per site visit. It also evaluates disturbances
-# at both the plot scale and the broader, landscape scale. In contrast, the AKVEG Database stores only one
-# disturbance per site visit: the *primary* disturbance in the plot. We process the original disturbance data by
-# considering only plot-level disturbances, calculating the total severity (scope + degree), and choosing the
-# highest-ranked disturbance at a plot.
+# The DisturbanceDetails table records multiple disturbances per site, and at two scales (plot scale and landscape
+# scale). Because the AKVEG Database stores only the *primary* disturbance in the plot, we consider only the
+# most severe plot-level disturbance at a plot.
 
 # Examine Scope values; ensure 5_Present is absent (re-classification relies on a true ordinal scale from low to high)
 print(disturbance_original.select("MonitoringPlotScope").unique())
@@ -168,8 +166,7 @@ disturbance = disturbance.with_columns(pl.col("MonitoringPlotDegree").replace_st
                                        pl.lit("-999").cast(pl.Int16).alias("disturbance_time_y"))
 
 # Classify disturbance type Combine Disturbance and OtherDisturbance values into a single column
-disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other", new=None)
-                                        .alias("Disturbance"))
+disturbance = (disturbance.with_columns(pl.col("Disturbance").replace(old="other", new=None).alias("Disturbance"))
                .with_columns(pl.coalesce("Disturbance", "OtherDisturbance").str.strip_suffix(".")
                              .alias("original_disturbance"))
                .join(disturbance_crosswalk, how="left", on="original_disturbance")
