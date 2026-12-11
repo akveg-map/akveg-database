@@ -40,9 +40,9 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import plotly.express as px
-from plotly.graph_objects import Figure
 import polars as pl
 import polars.selectors as cs
+from plotly.graph_objects import Figure
 from psycopg2 import extensions, sql
 
 from user_tools.utils_database import query_to_dataframe
@@ -180,7 +180,7 @@ def filter_sites_in_alaska(
     # --- Setup CRSs ---
     TARGET_CRS_INTERSECT = "EPSG:3338"  # CRS of map boundary
     TARGET_CRS_NAD83 = "EPSG:6318"  # CRS of final output (use precise realization of NAD83)
-    MODERN_WGS84_CRS = "EPSG:8999"  # Modern realization of WGS84
+    MODERN_WGS84_CRS = "EPSG:10606"  # Modern realization of WGS84
 
     # --- Load boundary file ---
     # Default to pre-configured boundary file path if none is specified
@@ -344,15 +344,19 @@ def get_taxonomy(
     try:
         # 1. Define database query for taxonomy checklist
         taxonomy_query = """SELECT taxon_all.taxon_code
-        , taxon_all.taxon_name
-        , taxon_all.taxon_accepted_code
-        , taxon_family.taxon_family as taxon_family
-        , taxon_habit.taxon_habit as taxon_habit
-        FROM taxon_all
-        LEFT JOIN taxon_accepted ON taxon_all.taxon_accepted_code = taxon_accepted.taxon_accepted_code
-        LEFT JOIN taxon_hierarchy ON taxon_accepted.taxon_genus_code = taxon_hierarchy.taxon_genus_code
-        LEFT JOIN taxon_family ON taxon_hierarchy.taxon_family_id = taxon_family.taxon_family_id
-        LEFT JOIN taxon_habit ON taxon_accepted.taxon_habit_id = taxon_habit.taxon_habit_id;"""
+                                 , taxon_all.taxon_name
+                                 , taxon_all.taxon_accepted_code
+                                 , taxon_family.taxon_family as taxon_family
+                                 , taxon_habit.taxon_habit   as taxon_habit
+                            FROM taxon_all
+                                     LEFT JOIN taxon_accepted
+                                               ON taxon_all.taxon_accepted_code = taxon_accepted.taxon_accepted_code
+                                     LEFT JOIN taxon_hierarchy
+                                               ON taxon_accepted.taxon_genus_code = taxon_hierarchy.taxon_genus_code
+                                     LEFT JOIN taxon_family
+                                               ON taxon_hierarchy.taxon_family_id = taxon_family.taxon_family_id
+                                     LEFT JOIN taxon_habit
+                                               ON taxon_accepted.taxon_habit_id = taxon_habit.taxon_habit_id;"""
 
         # 2. Get full synonymized checklist
         taxonomy_original = query_to_dataframe(db_connection, taxonomy_query)
@@ -455,7 +459,7 @@ def get_abiotic_elements(
     try:
         # 1. Query database for abiotic elements
         abiotic_query = """SELECT ground_element.ground_element, ground_element.element_type
-                    FROM ground_element;"""
+                           FROM ground_element;"""
 
         # 2. Convert to Polars dataframe
         all_elements = pl.from_pandas(query_to_dataframe(db_connection, abiotic_query))
