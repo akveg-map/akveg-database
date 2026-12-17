@@ -126,6 +126,8 @@ Unless noted, all changes apply to functions in the `utils.py` module.
 
 ## [2.9.2] - 2026-06-10
 
+[Zenodo DOI: 10.5281/zenodo.20635288](https://doi.org/10.5281/zenodo.20635288)
+
 ### Administrative
 
 * **Increment patch number for Zenodo hotfix:** This version is identical to `v2.9.1`. A new version was minted to
