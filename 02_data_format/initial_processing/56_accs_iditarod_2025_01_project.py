@@ -27,8 +27,6 @@ template_input = paths.cloud_assets.templates / '01_project.xlsx'
 # Define output
 project_output = plot_folder / '01_project_accsiditarod2025.csv'
 
-
-
 # -------- Load Data ---------------------------------------------------
 
 # Read source data
@@ -38,10 +36,6 @@ template = pl.read_excel(template_input, schema_overrides={"year_start": pl.Int1
                                                            "private": pl.Boolean,
                                                            "source_date": pl.Date,
                                                            "acquisition_date": pl.Date})
-
-
-
-
 
 # -------- Prepare Input Data ---------------------------------------
 # Check that values for id columns exist in data dictionary
@@ -58,27 +52,20 @@ template = pl.read_excel(template_input, schema_overrides={"year_start": pl.Int1
 project_new = project_original.with_columns(pl.lit("Ground surveys targeting invasive plant species along parts of the "
                                                    "Iditarod National Historic Trail."
                                                    ).alias("project_description"),
-                              pl.lit("akveg origin").alias("source_type"),
-                              pl.lit("2025-09-16").alias("acquisition_date"),
-                              pl.lit("2025-09-16").alias("source_date"),
-                              pl.lit("accs_iditarod_2025").alias("project_code"),
-                              pl.lit("Invasive Plant Inventory of Iditarod National Historic Trail")
+                                            pl.lit("akveg origin").alias("source_type"),
+                                            pl.lit("2025-09-16").alias("acquisition_date"),
+                                            pl.lit("2025-09-16").alias("source_date"),
+                                            pl.lit("accs_iditarod_2025").alias("project_code"),
+                                            pl.lit("Invasive Plant Inventory of Iditarod National Historic Trail")
                                             .alias("project_name"),
-                              pl.lit("ACCS").alias("originator"),
-                              pl.col("manager").str.extract(r"(.*),")
+                                            pl.lit("ACCS").alias("originator"),
+                                            pl.col("manager").str.extract(r"(.*),")
                                             ).select(template.columns).cast(template.schema)
-
-
-
-
 
 # -------- Perform Quality Checks --------------------------------------
 
 # No null values
 print(project_new.null_count().glimpse())
-
-
-
 
 # -------- Export Data -------------------------------------------------
 project_new.write_csv(project_output)
