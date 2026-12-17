@@ -85,9 +85,19 @@ Unless noted, all changes apply to functions in the `utils.py` module.
     - Refactored to use Cartesian cross join instead of for loop and if/else logic.
 - `get_usda_codes()`: Fixed regex pattern to match and exclude all author names, including instances where there are
   multiple authors separated by taxonomic epithets.
-- `get_template()`: Added an optional `template_dir` parameter, which defaults to the user's configured template
+- `get_template()`: Added `template_dir` parameter, which defaults to the user's configured template
   directory (`load_system_paths().cloud_assets.templates`) for backward compatibility.
-- Schema overrides for columns in the Project and Soil Horizons table (used with `get_template()`).
+- `filter_sites_in_alaska()`:
+    - Added `boundary_pasth()` parameter, which defaults to the user's configured file path for the AKVEG map domain
+      (`load_system_paths().cloud_assets.akveg_domain`).
+    - Fixed modern realization of WGS84 to EPSG:10606.
+    - Refactored for performance improvements: restrict processing to coordinates columns, let
+      underlying packages handle error messages, only generate `sites_outside_gdf` if
+      `return_outside` is True, use Boolean mask to filter original dataframe rather than relying on index number,
+      which may not be unique.
+- Updated schema overrides (used with
+  `get_template()`) for columns in the Project and Soil Horizons table to correctly cast Boolean columns
+  .
 
 ### User Tools
 
