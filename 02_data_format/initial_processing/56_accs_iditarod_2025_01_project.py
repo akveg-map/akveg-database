@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Format Project Table for 2025 ACCS Iditarod Data
 
-Formats project-level metadata for the ACCS Iditarod Trail 2025 dataset by populating missing fields, updating
-existing values, and performing quality control checks. The resulting dataframe is exported as a CSV for
-ingestion into the AKVEG Database.
+Formats project-level metadata for the ACCS Iditarod Trail 2025 dataset by populating missing
+fields, updating existing values, and performing quality control checks. The resulting dataframe is
+exported as a CSV for ingestion into the AKVEG Database.
 
 Author: Rhiannon Glover, Alaska Center for Conservation Science
 Last Updated: 2026-12-17
@@ -31,19 +31,26 @@ project_original = pl.read_excel(project_input)
 template = get_template("project")
 
 # -------- Prepare Input Data ---------------------------------------
-project_new = project_original.with_columns(pl.lit("Ground surveys targeting invasive plant species along parts of the "
-                                                   "Iditarod National Historic Trail."
-                                                   ).alias("project_description"),
-                                            pl.lit("akveg origin").alias("source_type"),
-                                            pl.lit("2025-09-16").alias("acquisition_date"),
-                                            pl.lit("2025-09-16").alias("source_date"),
-                                            pl.lit("accs_iditarod_2025").alias("project_code"),
-                                            pl.lit("Invasive Plant Inventory of the Iditarod National Historic Trail")
-                                            .alias("project_name"),
-                                            pl.lit("ACCS").alias("originator"),
-                                            pl.col("manager").str.extract(r"(.*),"),
-                                            pl.lit("finished").alias("completion")
-                                            ).select(template.columns).cast(template.schema)
+project_new = (project_original.with_columns(
+    # Correct existing values
+    pl.lit("accs_iditarod_2025").alias("project_code"),
+    pl.lit("Invasive Plant Inventory of the Iditarod National Historic Trail")
+    .alias("project_name"),
+    pl.lit("ACCS").alias("originator"),
+    pl.col("manager").str.extract(r"(.*),"),
+    pl.lit("finished").alias("completion"),
+    # Add missing columns
+    pl.lit(
+        "Ground surveys targeting invasive plant species along parts of the Iditarod National "
+        "Historic Trail.",
+    ).alias("project_description"),
+    pl.lit("akveg origin").alias("source_type"),
+    pl.lit("2025-09-16").alias("acquisition_date"),
+    pl.lit("2025-09-16").alias("source_date"),
+)
+               # Match template column order and data type
+               .select(template.columns)
+               .cast(template.schema))
 
 # -------- Perform Quality Checks --------------------------------------
 print(project_new.null_count().glimpse())
