@@ -1,22 +1,23 @@
 # -*- coding: utf-8 -*-
 """Format Project Table for 2025 ACCS Iditarod Data
 
-Process source data to align it the AKVEG Database schema.
+Formats project-level metadata for the ACCS Iditarod Trail 2025 dataset by populating missing fields, updating
+existing values, and performing quality control checks. The resulting dataframe is exported as a CSV for
+ingestion into the AKVEG Database.
 
 Author: Rhiannon Glover, Alaska Center for Conservation Science
-Last Updated: 2026-11-12
+Last Updated: 2026-12-17
 Usage: Python 3.13+
 """
 
 # -------- Load Packages -----------------------------------------------
-from pathlib import Path
 import polars as pl
+
 from user_tools.utils_init import load_system_paths
-from utils.utils import get_template
+
 # -------- Set Up Environment ------------------------------------------
 # Load absolute file paths
 paths = load_system_paths()
-
 
 # Define inputs
 plot_folder = paths.cloud_assets.plots / "56_accs_iditarod_2025"
