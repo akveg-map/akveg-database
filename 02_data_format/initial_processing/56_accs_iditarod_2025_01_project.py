@@ -38,10 +38,11 @@ project_new = project_original.with_columns(pl.lit("Ground surveys targeting inv
                                             pl.lit("2025-09-16").alias("acquisition_date"),
                                             pl.lit("2025-09-16").alias("source_date"),
                                             pl.lit("accs_iditarod_2025").alias("project_code"),
-                                            pl.lit("Invasive Plant Inventory of Iditarod National Historic Trail")
+                                            pl.lit("Invasive Plant Inventory of the Iditarod National Historic Trail")
                                             .alias("project_name"),
                                             pl.lit("ACCS").alias("originator"),
-                                            pl.col("manager").str.extract(r"(.*),")
+                                            pl.col("manager").str.extract(r"(.*),"),
+                                            pl.lit("finished").alias("completion")
                                             ).select(template.columns).cast(template.schema)
 
 # -------- Perform Quality Checks --------------------------------------
