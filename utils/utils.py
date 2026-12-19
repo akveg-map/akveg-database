@@ -77,8 +77,8 @@ SCHEMA_OVERRIDES = {
         "acquisition_date": pl.Date,
     },
     "site": {
-        "latitude_dd": pl.Decimal(precision=19, scale=16),
-        "longitude_dd": pl.Decimal(precision=19, scale=16),
+        "latitude_dd": pl.Float64,
+        "longitude_dd": pl.Float64,
         "h_error_m": pl.Decimal(precision=6, scale=2),
     },
     "environment": {
