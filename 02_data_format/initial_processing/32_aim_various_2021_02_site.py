@@ -66,7 +66,7 @@ site = filter_sites_in_alaska(
 
 site = (site.with_columns(
     # Format site code
-    pl.col("PlotID").str.strip_chars(),
+    pl.col("PlotID").str.strip_chars().str.replace_all(pattern=" ", value="", literal=True),
 )
         .with_columns(
     pl.when(pl.col("ProjectName") == "ALASKA_GMT2_2021")
