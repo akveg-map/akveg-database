@@ -22,11 +22,16 @@ data_folder <- paste(drive,
 project_folder <- "32_aim_various_2021"
 
 # Define input data files
-cover_input <- "05_vegetationcover_aimvarious2021.xlsx"
+cover_input <- paste(data_folder, project_folder, "excel",
+  "05_vegetationcover_aimvarious2021.xlsx",
+  sep = "/"
+)
 
 # Define output data files
-cover_output <- "05_vegetationcover_aimvarious2021"
-output_list <- c(cover_output)
+cover_output <- paste(data_folder, project_folder,
+  "05_vegetationcover_aimvarious2021.csv",
+  sep = "/"
+)
 
 # Set repository directory
 repository <- "C:/Users/timmn/Documents/Repositories/akveg-database"
@@ -61,9 +66,7 @@ query_taxon <- "SELECT * FROM taxon_all"
 taxon_data <- as_tibble(dbGetQuery(database_connection, query_taxon))
 
 # Read input files into data frames
-cover_original <- read_excel(paste(data_folder, project_folder, "excel", cover_input, sep = "/"),
-  sheet = "cover"
-)
+cover_original <- read_excel(cover_input, sheet = "cover")
 
 # Parse new cover table
 cover_data <- cover_original %>%
@@ -86,9 +89,4 @@ problem_list <- cover_data %>%
   distinct(name_original, name_adjudicated)
 
 # Export new tables to csv
-table_list <- list(cover_data)
-for (output in output_list) {
-  csv_output <- paste(data_folder, project_folder, paste(output, ".csv", sep = ""), sep = "/")
-  export_table <- table_list[match(output, output_list)]
-  write.csv(export_table, file = csv_output, fileEncoding = "UTF-8", row.names = FALSE)
-}
+write.csv(cover_data, file = cover_output, fileEncoding = "UTF-8", row.names = FALSE)
