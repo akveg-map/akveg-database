@@ -22,7 +22,6 @@ data_folder <- paste(drive,
 project_folder <- "32_aim_various_2021"
 
 # Define input data files
-project_input <- "01_project_aimvarious2021.xlsx"
 cover_input <- "05_vegetationcover_aimvarious2021.xlsx"
 
 # Define output data files
@@ -62,9 +61,6 @@ query_taxon <- "SELECT * FROM taxon_all"
 taxon_data <- as_tibble(dbGetQuery(database_connection, query_taxon))
 
 # Read input files into data frames
-project_original <- read_excel(paste(data_folder, project_folder, "excel", project_input, sep = "/"),
-  sheet = "project"
-)
 cover_original <- read_excel(paste(data_folder, project_folder, "excel", cover_input, sep = "/"),
   sheet = "cover"
 )
