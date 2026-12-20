@@ -108,6 +108,15 @@ visit = visit.with_columns(
     pl.col("ProjectName").replace_strict(project_mapping).alias("project_code"),
 )
 
+# Correct personnel names
+personnel_columns = ["veg_observer", "veg_recorder", "soils_observer"]
+visit = visit.with_columns(
+    pl.col(personnel_columns).str.replace(
+        "Sue Ives", "Susan Ives",
+        literal=True,
+    ),
+)
+
 # Populate missing columns
 visit = visit.with_columns(
     pl.lit("exhaustive").alias("scope_vascular"),
