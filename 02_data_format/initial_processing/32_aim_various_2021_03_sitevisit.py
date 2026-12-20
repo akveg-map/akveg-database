@@ -122,7 +122,7 @@ visit = visit.with_columns(
     pl.when(pl.col("project_code") == "aim_campbell_2018")
     .then(pl.col("DateEstablished").dt.date()).otherwise(pl.col("DateVisited").dt.date())
     .alias("observe_date"),
-    pl.when(pl.col("project_code") == "aim_campbell_2018")
+    pl.when(pl.col("soils_observer").is_null())
     .then(pl.col("veg_observer"))
     .otherwise(pl.col("soils_observer"))
     .alias("env_observer"),
