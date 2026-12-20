@@ -7,7 +7,7 @@ control controls. The resulting dataframe is exported as a CSV for insertion int
 Database.
 
 Author: Amanda Droghini, Alaska Center for Conservation Science
-Last Updated: 2026-12-18
+Last Updated: 2026-12-19
 Usage: Python 3.13+.
 """
 
@@ -92,23 +92,24 @@ project_mapping = ({
     'KobukSeward-NORTHEAST 2021': 'aim_kobuknortheast_2021',
 })
 
+# Format site code
 visit = (visit_original.with_columns(
-    # Format site code
     pl.col("PlotID").str.strip_chars().str.replace_all(pattern=" ", value="", literal=True),
-)
-         .with_columns(
+).with_columns(
     pl.when(pl.col("ProjectName") == "ALASKA_GMT2_2021")
-    .then(pl.concat_str([pl.lit("GMT2"), pl.col("PlotID").str.zfill(length=3)], separator="-"))
+    .then(
+        pl.concat_str([pl.lit("GMT2"), pl.col("PlotID").str.zfill(length=3)], separator="-"),
+    )
     .otherwise(pl.col("PlotID")).alias("site_code"),
+))
+
+# Generate project code
+visit = visit.with_columns(
+    pl.col("ProjectName").replace_strict(project_mapping).alias("project_code"),
 )
-         # Generate project code
-         .with_columns(
-    pl.col("ProjectName").replace_strict(project_mapping).alias(
-        "project_code",
-    ),
-)
-         # Populate missing columns
-         .with_columns(
+
+# Populate missing columns
+visit = visit.with_columns(
     pl.lit("exhaustive").alias("scope_vascular"),
     pl.lit("non-trace species").alias("scope_bryophyte"),
     pl.lit("non-trace species").alias("scope_lichen"),
@@ -126,22 +127,20 @@ visit = (visit_original.with_columns(
     .otherwise(pl.col("soils_observer"))
     .alias("env_observer"),
 )
-         # Populate site visit code
-         .with_columns(
+
+# Populate site visit code
+visit = (visit.with_columns(
     pl.col("observe_date").cast(pl.String)
     .str.replace_all(pattern="-", value="", literal=True).alias("date_string"),
-)
-         .with_columns(
+).with_columns(
     pl.concat_str(
         [pl.col("site_code"), pl.col("date_string")],
         separator="_",
     ).alias("site_visit_code"),
-)
+))
 
-         # Select and cast columns to match schema
-         .select(template.columns)
-         .cast(template.schema)
-         )
+# Select and cast columns to match schema
+visit = visit.select(template.columns).cast(template.schema)
 
 # -------- Perform Quality Checks --------------------------------------
 

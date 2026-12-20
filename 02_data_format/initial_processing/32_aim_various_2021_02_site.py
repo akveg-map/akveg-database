@@ -7,7 +7,7 @@ control controls. The resulting dataframe is exported as a CSV for insertion int
 Database.
 
 Author: Amanda Droghini, Alaska Center for Conservation Science
-Last Updated: 2026-12-18
+Last Updated: 2026-12-19
 Usage: Python 3.13+.
 """
 
@@ -60,21 +60,22 @@ project_mapping = ({
 
 # Ensure all sites are in Alaska + re-project coordinates
 site = filter_sites_in_alaska(
-    site_df=site_original, input_crs="6318", longitude_col=
-    "Longitude_NAD83", latitude_col="Latitude_NAD83",
+    site_df=site_original, input_crs="6318",
+    longitude_col="Longitude_NAD83", latitude_col="Latitude_NAD83",
 )
 
+# Format site code
+# For GMT-2 sites, match formatting used in other GMT-2 project
 site = (site.with_columns(
-    # Format site code
     pl.col("PlotID").str.strip_chars().str.replace_all(pattern=" ", value="", literal=True),
-)
-        .with_columns(
+).with_columns(
     pl.when(pl.col("ProjectName") == "ALASKA_GMT2_2021")
     .then(pl.concat_str([pl.lit("GMT2"), pl.col("PlotID").str.zfill(length=3)], separator="-"))
     .otherwise(pl.col("PlotID")).alias("site_code"),
-)
-        # Populate missing columns
-        .with_columns(
+))
+
+# Populate missing columns
+site = site.with_columns(
     pl.lit("line-point intercept").alias("cover_method"),
     pl.lit("NAD83").alias("h_datum"),
     pl.lit(3).alias("h_error_m"),
@@ -83,16 +84,15 @@ site = (site.with_columns(
     pl.lit("ground").alias("perspective"),
     pl.col("Design").str.to_lowercase().alias("location_type"),
 )
-        # Generate project code
-        .with_columns(
+
+# Generate project code
+site = site.with_columns(
     pl.col("ProjectName").replace_strict(project_mapping).alias(
         "establishing_project_code",
     ),
 )
-        # Select and cast columns to match schema
-        .select(template.columns)
-        .cast(template.schema)
-        )
+# Select and cast columns to match schema
+site = site.select(template.columns).cast(template.schema)
 
 # -------- Perform Quality Checks --------------------------------------
 
