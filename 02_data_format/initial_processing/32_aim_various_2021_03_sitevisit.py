@@ -108,21 +108,12 @@ visit = visit.with_columns(
     pl.col("ProjectName").replace_strict(project_mapping).alias("project_code"),
 )
 
-# Correct personnel names
-personnel_columns = ["veg_observer", "veg_recorder", "soils_observer"]
-visit = visit.with_columns(
-    pl.col(personnel_columns).str.replace(
-        "Sue Ives", "Susan Ives",
-        literal=True,
-    ),
-)
-
 # Populate missing columns
 visit = visit.with_columns(
     pl.lit("exhaustive").alias("scope_vascular"),
     pl.lit("non-trace species").alias("scope_bryophyte"),
     pl.lit("non-trace species").alias("scope_lichen"),
-    pl.lit("n/assess").alias("structural_class"),
+    pl.lit("not assessed").alias("structural_class"),
     pl.lit(False).alias("homogeneous"),
     pl.when(pl.col("project_code") == "aim_campbell_2018")
     .then(pl.lit("vegetation classification"))
@@ -135,6 +126,16 @@ visit = visit.with_columns(
     .then(pl.col("veg_observer"))
     .otherwise(pl.col("soils_observer"))
     .alias("env_observer"),
+)
+
+# Correct personnel names & fill nulls with missing value code
+personnel_columns = ["veg_observer", "veg_recorder", "env_observer", "soils_observer"]
+print(visit.select(personnel_columns).null_count().glimpse())
+visit = visit.with_columns(
+    pl.col(personnel_columns).fill_null("none").str.replace(
+        "Sue Ives", "Susan Ives",
+        literal=True,
+    ),
 )
 
 # Populate site visit code
