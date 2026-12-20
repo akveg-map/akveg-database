@@ -27,7 +27,7 @@ gdb_input = plot_folder / "source" / "BLM AIM 2022 TerrADat.gdb"
 project_input = plot_folder / "01_project_aimvarious2021.csv"
 
 # Define output
-site_output = plot_folder / "working" / "02_site_aimvarious2021.csv"
+site_output = plot_folder / "02_site_aimvarious2021.csv"
 
 # -------- Load Data -------------------------------------
 

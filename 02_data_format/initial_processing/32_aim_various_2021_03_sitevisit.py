@@ -27,7 +27,7 @@ gdb_input = plot_folder / "source" / "BLM AIM 2022 TerrADat.gdb"
 site_input = plot_folder / "02_site_aimvarious2021.csv"
 
 # Define output
-visit_output = plot_folder / "working" / "03_sitevisit_aimvarious2021.csv"
+visit_output = plot_folder / "03_sitevisit_aimvarious2021.csv"
 
 # -------- Load GeoDatabase Tables -------------------------------------
 
