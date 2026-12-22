@@ -1,36 +1,36 @@
 # -*- coding: utf-8 -*-
-# ---------------------------------------------------------------------------
-# Batch run 'correct' scripts
-# Author: Amanda Droghini
-# Last Updated: 2026-05-01
-# Usage: Execute in Python 3.13+.
-# Description: "Batch run 'correct' scripts" iterates through each Python script that identifies and corrects quality
-# control issues. The output is a series of CSV files that contain the corrected tables. Importantly, this
-# script is intended to provide a convenient shortcut only after the results from the individual QC scripts have
-# been examined and deemed correct. This script should not be used if new sites are being added to the AKVEG
-# database. In such cases, QC scripts should be run individually.
-# ---------------------------------------------------------------------------
+"""
+Batch run 'correct' scripts
 
-# Import required libraries
-import subprocess
+Iterates through each Python script that identifies and corrects quality control issues. The
+output is a series of CSV files that contain the corrected tables.
+
+**IMPORTANT** This script is intended to provide a convenient shortcut only after the results from
+the individual corrections scripts have been examined. This script should not be used if new
+sites are being added to the AKVEG Database. In such cases, scripts should be run individually.
+
+Author: Amanda Droghini, Alaska Center for Conservation Science
+Last Updated: 2026-12-21
+Usage: Python 3.13+
+"""
+
+# Import packages
 from pathlib import Path
 from shutil import rmtree
+import subprocess
 
-# Define Python environment
+from user_tools.utils_init import load_system_paths
+
+# Set up environment
 envr = Path('C:\\Users\\adroghini\\miniforge3\\envs\\accs_akveg\\python.exe')
-
-# Set root directory
-drive = Path('C:/')
-root_folder = 'ACCS_Work'
+paths = load_system_paths()
 
 # Define folder structure
-repository_folder = (drive / root_folder / 'Repositories' / 'akveg-database' / '03_data_insert' /
-                     'individual_scripts')
-corrected_folder = (drive / root_folder / 'OneDrive - University of Alaska' / 'ACCS_Teams' /
-                    'Vegetation' / 'AKVEG_Database' / 'Data' / 'Data_Plots' / 'processed' / 'corrected')
+repository_folder = paths.repository / '03_data_insert' / 'individual_scripts'
+corrected_folder = paths.cloud_assets.plots / 'processed' / 'corrected'
 
 # Remove all files in corrected directory
-## Helps keep directory clean if old files are no longer used in/replaced by scripts
+# Keeps directory clean; prevents accidental loading of old file
 for path in corrected_folder.glob("**/*"):
     if path.is_file():
         path.unlink()
@@ -41,5 +41,5 @@ for path in corrected_folder.glob("**/*"):
 file_list = list(repository_folder.glob('[0-9]*Correct*'))
 
 for script in file_list:
-        print(script)
-        subprocess.call([envr, script])
+    print(script)
+    subprocess.call([envr, script])

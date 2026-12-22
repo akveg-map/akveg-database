@@ -81,6 +81,9 @@ SCHEMA_OVERRIDES = {
         "longitude_dd": pl.Float64,
         "h_error_m": pl.Decimal(precision=6, scale=2),
     },
+    "site_visit": {"observe_date": pl.Date,
+        "homogeneous": pl.Boolean
+    },
     "environment": {
         "disturbance_time_y": pl.Int64,
         "depth_water_cm": pl.Decimal(precision=4, scale=1),

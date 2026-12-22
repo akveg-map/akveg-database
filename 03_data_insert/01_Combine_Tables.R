@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # Combine data tables
 # Author: Timm Nawrocki, Amanda Droghini, Alaska Center for Conservation Science
-# Last Updated: 2026-06-19
+# Last Updated: 2026-12-21
 # Usage: Script should be executed in R 4.6.0+.
 # Description: "Combine data tables" combines data from processed datasets into single CSV files. The CSV files can then be converted into a SQL statement for upload to the AKVEG database. The script requires metadata tables to be inserted into the AKVEG Database.
 # ---------------------------------------------------------------------------
@@ -10,6 +10,7 @@
 # Import required libraries ----
 library(dplyr, warn.conflicts = FALSE)
 library(fs)
+library(here)
 library(purrr)
 library(readr)
 library(readxl)
@@ -19,37 +20,27 @@ library(stringr)
 library(tibble)
 library(yaml)
 
-# Define folder structure ----
+# Set up environment ----
 
-# Set root directory
-drive <- "C:"
-root_folder <- "ACCS_Work/OneDrive - University of Alaska/ACCS_Teams/Vegetation/AKVEG_Database"
+# Source utility functions
+source(here("user_tools", "utils_init.R"))
+source(here("user_tools", "utils_database.R"))
+source(here("03_data_insert", "helper_functions.R"))
+
+# Define directories
+local_paths <- load_system_paths("paths.yaml")
 
 # Define input folders
-data_folder <- path(drive, root_folder, "Data/Data_Plots")
-repository_folder <- path(drive, "ACCS_Work/Repositories/akveg-database")
-credential_folder <- path(drive, root_folder, "Credentials")
+data_folder <- local_paths$plots
 
 # Define input files ----
-project_list <- path(repository_folder, "03_data_insert", "config", "List_Included_Projects.json")
-queries_input <- path(repository_folder, "03_data_insert", "config", "queries_lookup.yaml")
-metadata_input <- path(repository_folder, "03_data_insert", "config", "tables_metadata.csv")
-source_input <- path(drive, root_folder, "Data", "Tables_Metadata", "project_source.xlsx")
+project_list <- path(here("03_data_insert", "config", "List_Included_Projects.json"))
+queries_input <- path(here("03_data_insert", "config", "queries_lookup.yaml"))
+metadata_input <- path(here("03_data_insert", "config", "tables_metadata.csv"))
+source_input <- path(local_paths$metadata, "project_source.xlsx")
 
-# Define functions ----
-source(path(repository_folder, "03_data_insert", "helper_functions.R"))
-
-# Connect to AKVEG database ----
-
-# Import database connection function
-source(path(repository_folder, "pull_functions", "connect_database_postgresql.R"))
-
-# Create a connection to the AKVEG PostgreSQL database
-authentication <- path(
-  credential_folder, "akveg_private_build",
-  "authentication_akveg_private_build.csv"
-)
-database_connection <- connect_database_postgresql(authentication)
+# Connect to AKVEG database
+database_connection <- connect_database_postgresql(local_paths$credentials)
 
 # Read in files ----
 
