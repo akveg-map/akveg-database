@@ -11,33 +11,21 @@
 # ---------------------------------------------------------------------------
 
 # Import packages
-from pathlib import Path
 
 import polars as pl
 
 from user_tools.utils_database import connect_database_postgresql, query_to_dataframe
+from user_tools.utils_init import load_system_paths
 
-# Set root directory
-drive = Path("C:/")
-root_folder = (
-    drive
-    / "ACCS_Work"
-    / "OneDrive - University of Alaska"
-    / "ACCS_Teams"
-    / "Vegetation"
-    / "AKVEG_Database"
-)
+# Set up environment
+paths = load_system_paths()
 
-# Define folder structure
-data_folder = drive / root_folder / "Data" / "Data_Plots" / "processed"
+# Define folders
+data_folder = paths.cloud_assets.plots / "processed"
 corrected_folder = data_folder / "corrected"
-credential_folder = root_folder / "Credentials"
 
 # Define input files
-abiotic_file = corrected_folder / "abiotic_top_cover.csv"  ## Use corrected version
-akveg_credentials = (
-    credential_folder / "akveg_public_read" / "authentication_akveg_public_read.csv"
-)
+abiotic_file = corrected_folder / "abiotic_top_cover.csv"  # Use corrected version
 
 # Define export file
 abiotic_output = corrected_folder / "abiotic_top_cover.csv"
@@ -45,8 +33,8 @@ abiotic_output = corrected_folder / "abiotic_top_cover.csv"
 # Read in data
 abiotic_data = pl.read_csv(abiotic_file)
 
-# Query AKVEG database
-akveg_db_connection = connect_database_postgresql(akveg_credentials)
+# Connect to AKVEG database
+akveg_db_connection = connect_database_postgresql(paths.cloud_assets.credentials)
 
 ## Query database for taxonomy checklist
 abiotic_query = """SELECT ground_element_code
@@ -55,9 +43,6 @@ abiotic_query = """SELECT ground_element_code
 
 abiotic_list = query_to_dataframe(akveg_db_connection, abiotic_query)
 abiotic_list = pl.from_pandas(abiotic_list)['ground_element_code'].to_list()
-
-## Close the database connection
-akveg_db_connection.close()
 
 # Identify which entries have an abiotic element code that does not match with the constrained
 # values in AKVEG
@@ -107,3 +92,6 @@ print(
 
 # Export corrected table
 final_abiotic.write_csv(abiotic_output)
+
+# Close the database connection
+akveg_db_connection.close()
