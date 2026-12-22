@@ -35,6 +35,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `database_schema` build to include two new fields (`missing_value_code_id`, `missing_value_description`)
   and a `CHECK` constraint that specify how missing values are coded and defined by different fields.
 - Updated queries in `user_tools/queries` to align with the field names and order of the database tables.
+- Updated `cover_type_id` values in the `CHECK` constraints in `05_Vegetation.sql` to match
+  current lookup IDs.
 
 ### ETL Pipeline
 
@@ -42,13 +44,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `03_data_insert/00b_Prepare_Metadata.R`: Parse `database_version` table into SQL statement and insert into database.
 - `03_data_insert/00b_Prepare_Metadata.R`: Processed new missing value fields in `database_schema`.
-- Refactored `03_data_insert/00a_Prepare_Taxonomy.R` and `03_data_insert/00b_Prepare_Metadata.R` to use relative
-  file paths instead of absolute paths.
+- Refactored all scripts in the main `03_data_insert/` folder, and `04_Correct_Abiotic_Issues.py` (in
+  `individual_scripts/`) to use relative
+  file paths, remove references to deleted folders, and migrate from
+  `akutils` to `user_tools.utils_database`.
 
 #### Added
 
-- `02_data_format/initial_processing`: Added processing scripts for Project, Site, Site Visit, Vegetation Cover,
-  Abiotic Top Cover, and Ground Cover for `44_aim_various_2025`. Replaces and adds to `44_aim_various_2023`.
+- `02_data_format/initial_processing`: Scripts for Project, Site, Site Visit, Vegetation Cover,
+  Abiotic Top Cover, Ground Cover, Environment, Soil Metrics, and Soil Horizons for `44_aim_various_2025`. Replaces and
+  adds to `44_aim_various_2023`.
 - Added scripts, utility functions, and config files in `manuscript/` folder to support the creation of a deposit in a
   data repository. These scripts and files are used to create compiled data tables from the AKVEG SQL Database and parse
   them into an EML-compliant XML file.
@@ -57,6 +62,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Encoded database password in `export_compiled_tables.py` to provide support for passwords that contain certain special
   characters.
+- `02_data_format/initial_processing`: For `32_aim_various_2021`, swapped project codes between
+  `aim_kobuknortheast_2021`and `aim_kobukwest_2021` in the Site and Site Visit tables (n=38 sites/visits). Corrected
+  `veg_observer` and `veg_recorder` personnel names for four sites to match original source data. Split the original
+  script (`32_aim_various_02_03_site.R`) into two separate Python scripts.
 
 ### Internal Utilities
 
