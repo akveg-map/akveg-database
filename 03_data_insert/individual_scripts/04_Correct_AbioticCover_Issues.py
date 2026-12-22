@@ -34,26 +34,31 @@ abiotic_output = corrected_folder / "abiotic_top_cover.csv"
 abiotic_data = pl.read_csv(abiotic_file)
 
 # Connect to AKVEG database
-akveg_db_connection = connect_database_postgresql(paths.cloud_assets.credentials)
+db_conn = connect_database_postgresql(paths.cloud_assets.credentials)
 
-## Query database for taxonomy checklist
+# Get abiotic and ground elements from database
 abiotic_query = """SELECT ground_element_code
                     FROM ground_element
                     WHERE element_type IN ('abiotic', 'both') ;"""
 
-abiotic_list = query_to_dataframe(akveg_db_connection, abiotic_query)
-abiotic_list = pl.from_pandas(abiotic_list)['ground_element_code'].to_list()
+abiotic_list = (pl.from_pandas(
+    query_to_dataframe(
+        db_conn,
+        abiotic_query,
+    ),
+).get_column('ground_element_code').to_list())
 
 # Identify which entries have an abiotic element code that does not match with the constrained
 # values in AKVEG
-## All errors are sites with 'animal litter' (n=671)
-unmatched_codes = abiotic_data.filter(~pl.col('abiotic_element_code').is_in(abiotic_list))
+unmatched_codes = abiotic_data.filter(
+    ~pl.col('abiotic_element_code').is_in(abiotic_list),
+)  # All errors are sites with 'animal litter' (n=671)
 
-## Drop codes that are not abiotic elements
+# Drop codes that are not abiotic elements
 corrected_abiotic = abiotic_data.filter(pl.col('abiotic_element_code').is_in(abiotic_list))
 
 # Insert missing abiotic elements
-## Each site visit must include one entry for each abiotic element (7 elements per site visit)
+# Each site visit must include one entry for each abiotic element (7 elements per site visit)
 site_visits = corrected_abiotic['site_visit_code'].unique().to_list()
 
 # Create dataframe with all possible combinations
@@ -83,7 +88,7 @@ missing_rows = missing_rows.with_columns(
 # Concatenate the original DataFrame with the newly created missing rows
 final_abiotic = pl.concat([corrected_abiotic, missing_rows])
 
-## Ensure that each site visit code has 7 elements
+# Ensure that each site visit code has 7 elements
 print(
     final_abiotic.group_by(by='site_visit_code').agg(pl.count('abiotic_element_code'))[
         'abiotic_element_code'
@@ -93,5 +98,5 @@ print(
 # Export corrected table
 final_abiotic.write_csv(abiotic_output)
 
-# Close the database connection
-akveg_db_connection.close()
+# Close database connection
+db_conn.close()
