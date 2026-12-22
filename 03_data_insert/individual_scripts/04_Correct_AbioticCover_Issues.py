@@ -2,18 +2,20 @@
 # ---------------------------------------------------------------------------
 # Perform QC check for Abiotic Top Cover table
 # Author: Amanda Droghini
-# Last Updated: 2025-09-24
+# Last Updated: 2026-12-21
 # Usage: Execute in Python 3.13+.
 # Description: "Perform QC check for Abiotic Top Cover table" identifies and corrects
-# data entry errors in the Abiotic Top Cover of the AKVEG Database. The script drops elements that are not abiotic
+# data entry errors in the Abiotic Top Cover of the AKVEG Database. The script drops elements
+# that are not abiotic
 # elements and adds missing abiotic elements (i.e., those with 0% cover).
 # ---------------------------------------------------------------------------
 
 # Import packages
-import polars as pl
 from pathlib import Path
-from akutils import connect_database_postgresql
-from akutils import query_to_dataframe
+
+import polars as pl
+
+from user_tools.utils_database import connect_database_postgresql, query_to_dataframe
 
 # Set root directory
 drive = Path("C:/")
@@ -57,7 +59,8 @@ abiotic_list = pl.from_pandas(abiotic_list)['ground_element_code'].to_list()
 ## Close the database connection
 akveg_db_connection.close()
 
-# Identify which entries have an abiotic element code that does not match with the constrained values in AKVEG
+# Identify which entries have an abiotic element code that does not match with the constrained
+# values in AKVEG
 ## All errors are sites with 'animal litter' (n=671)
 unmatched_codes = abiotic_data.filter(~pl.col('abiotic_element_code').is_in(abiotic_list))
 
@@ -71,33 +74,36 @@ site_visits = corrected_abiotic['site_visit_code'].unique().to_list()
 # Create dataframe with all possible combinations
 all_combinations = pl.DataFrame({
     'site_visit_code': site_visits,
-    '__join_key': 1
+    '__join_key': 1,
 }).join(
     pl.DataFrame({
         'abiotic_element_code': abiotic_list,
-        '__join_key': 1
+        '__join_key': 1,
     }),
-    on='__join_key'
+    on='__join_key',
 ).drop('__join_key')
 
 # Find the missing combinations
 missing_rows = all_combinations.join(
     corrected_abiotic,
     on=['site_visit_code', 'abiotic_element_code'],
-    how='anti'
+    how='anti',
 )
 
 # Populate the missing rows with the required values
 missing_rows = missing_rows.with_columns(
-    pl.lit(0).cast(pl.Float64).alias('abiotic_top_cover_percent')
+    pl.lit(0).cast(pl.Float64).alias('abiotic_top_cover_percent'),
 )
 
 # Concatenate the original DataFrame with the newly created missing rows
 final_abiotic = pl.concat([corrected_abiotic, missing_rows])
 
 ## Ensure that each site visit code has 7 elements
-print(final_abiotic.group_by(by='site_visit_code').agg(pl.count('abiotic_element_code'))[
-    'abiotic_element_code'].unique())
+print(
+    final_abiotic.group_by(by='site_visit_code').agg(pl.count('abiotic_element_code'))[
+        'abiotic_element_code'
+    ].unique(),
+)
 
 # Export corrected table
 final_abiotic.write_csv(abiotic_output)
