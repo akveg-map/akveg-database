@@ -110,28 +110,29 @@ Unless noted, all changes apply to functions in the `utils.py` module.
 
 ### User Tools
 
-#### Removed
+**BREAKING:** Deleted `pull_functions` folder and all of its files:
 
-- **BREAKING:** Removed deprecated directory `pull_functions`, which contained:
-    - `connect_database_postgresql.py`
-    - `connect_database_postgresql.R`
-    - `query_to_dataframe.py`
-- Scripts using these functions must update their import statements to source them from `user_tools/utils_database`
-  instead. Function names have not changed.
+- `connect_database_postgresql.py`
+- `connect_database_postgresql.R`
+- `query_to_dataframe.py`
+
+Users must update their import statements to source the functions from `user_tools/utils_database.py` or
+`user_tools/utils_database.R`. Function names have not changed.
 
 #### Added
 
-- `user_tools/utils_database.R`: Compiles two database functions into a single script file.
-- `user_tools/utils_init.R`: Includes a function for reading a file path config file, allowing users to use relative
-  file paths instead of absolute paths.
-- `user_tools/utils_database.py`: Compiles two existing scripts (`connect_database_postgres.py`,  
-  `query_to_dataframe.py`) into a single script.
-- `user_tools/utils_init.py` (`load_system_paths()`): Function to facilitate the use of relative file paths in
-  processing scripts.
-- `user_tools/akveg_vignette.html`: Introductory guide to help users familiarize themselves with some of
-  the tables in the database. This guide was created to accompany a data deposit (currently unreleased). The
-  compiled tables can be reproduced by running the `manuscript/export_compiled_tables.py` script or the queries in the
-  `user_tools/queries` folder.
+- `user_tools/utils_database.R`, `user_tools/utils_database.py` :
+    - `connect_database_postgresql()`: Query the `database_version` table to print the latest version and
+      release
+      date upon connecting.
+- `user_tools/utils_init.R`, `user_tools/utils_init.py`:
+    - `load_system_paths()`: Read in file paths from a YAML config file,
+      facilitating the use of relative file paths in
+      processing scripts.
+- `user_tools/akveg_vignette.html`: Introductory guide to help users familiarize themselves with the compiled
+  tables
+  in the [AKVEG Database Data
+  Archive](https://arcticdata.io/catalog/view/doi:10.18739/A2SQ8QK8R).
 
 ## [2.9.2] - 2026-06-10
 
