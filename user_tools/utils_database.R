@@ -42,6 +42,39 @@ connect_database_postgresql <- function(authentication) {
     sslkey = sslkey
   )
 
+  # Query latest AKVEG version from database_version
+  version_query <- "
+    SELECT major_version, minor_version, patch_version, release_date
+    FROM database_version
+    ORDER BY release_date DESC, major_version DESC, minor_version DESC, patch_version DESC
+    LIMIT 1;
+  "
+
+  tryCatch(
+    {
+      version_row <- DBI::dbGetQuery(connection, version_query)
+      if (nrow(version_row) > 0) {
+        version_str <- paste(
+          version_row$major_version[1],
+          version_row$minor_version[1],
+          version_row$patch_version[1],
+          sep = "."
+        )
+        message(sprintf("AKVEG Database Version %s (released %s)", version_str, version_row$release_date[1]))
+      } else {
+        message("Database Version: No rows found in database_version")
+      }
+    },
+    error = function(e) {
+      # Roll back any aborted transactions
+      tryCatch(
+        DBI::dbExecute(connection, "ROLLBACK;"),
+        error = function(rollback_err) NULL
+      )
+      message(sprintf("Database Version: Unavailable (%s)", conditionMessage(e)))
+    }
+  )
+
   # Return database connection
   return(connection)
 }
