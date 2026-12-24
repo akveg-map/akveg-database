@@ -78,7 +78,7 @@ def connect_database_postgresql(authentication):
                 version,
                 release_date
             FROM database_version
-            ORDER BY release_date DESC
+            ORDER BY release_date DESC, major_version DESC, minor_version DESC, patch_version DESC
             LIMIT 1;
         """
 
