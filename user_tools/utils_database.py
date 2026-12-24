@@ -93,6 +93,10 @@ def connect_database_postgresql(authentication):
         else:
             print("Database Version: No rows found in database_version")
     except (Exception, psycopg2.DatabaseError) as error:
+        try:
+            connection.rollback()
+        except psycopg2.Error:
+            pass
         print(f"Database Version: Unavailable ({error})")
 
     # Return the database connection
